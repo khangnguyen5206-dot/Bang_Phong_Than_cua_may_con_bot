@@ -3,15 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
- <title>Bảng Phong Thần của mấy con bot</title>
-<meta property="og:title" content="Bảng Phong Thần của mấy con bot" />
-<meta property="og:description" content="Nhật ký những người từng ghé ngang đời" />
-<meta property="og:type" content="website" />
+  <title>Bảng Phong Thần của mấy con bot</title>
+  <meta property="og:title" content="Bảng Phong Thần của mấy con bot" />
+  <meta property="og:description" content="Nhật ký những người từng ghé ngang đời" />
+  <meta property="og:type" content="website" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -61,6 +62,19 @@
     .animate-toast {
       animation: toastIn 0.22s ease-out forwards;
     }
+    /* Drag & Drop Styles */
+    .sortable-ghost {
+      opacity: 0.45;
+      background-color: #FEF3C7 !important;
+      border-style: dashed !important;
+      border-color: #F59E0B !important;
+    }
+    .sortable-chosen {
+      box-shadow: 0 18px 36px -6px rgba(43, 38, 35, 0.16), 0 6px 14px -2px rgba(43, 38, 35, 0.08);
+    }
+    .sortable-drag {
+      opacity: 0.95;
+    }
   </style>
 </head>
 <body class="min-h-screen font-sans antialiased selection:bg-amber-200 selection:text-ink">
@@ -108,7 +122,6 @@
         </div>
         <div>
           <h1 class="text-base font-extrabold leading-tight tracking-tight text-ink sm:text-lg">Bảng Phong Thần của mấy con bot</h1>
-
           <p class="text-[11px] font-medium text-stone-500 sm:text-xs">Nhật ký những người từng ghé ngang đời</p>
         </div>
       </button>
@@ -251,6 +264,7 @@
             id="char-sort-select"
             class="rounded-2xl border border-stone-200 bg-stone-50/70 px-4 py-2.5 text-sm font-semibold text-stone-700 outline-none transition focus:border-amber-400 focus:bg-white focus:ring-4 focus:ring-amber-100"
           >
+            <option value="custom">↕️ Thứ tự tùy chỉnh (Kéo thả)</option>
             <option value="newest">🕒 Mới nhất</option>
             <option value="oldest">🕰️ Cũ nhất</option>
           </select>
@@ -258,6 +272,9 @@
 
         <!-- Filter Pills -->
         <div id="char-filter-pills" class="flex flex-wrap gap-2"></div>
+
+        <!-- Drag & Drop Hint -->
+        <div id="char-drag-hint" class="hidden items-center gap-2 rounded-2xl bg-warm/70 px-3.5 py-2 text-xs font-medium text-stone-600"></div>
       </div>
 
       <!-- Detail Loading State -->
@@ -494,12 +511,12 @@
      * 3. Nếu giữ nguyên "YOUR_API_KEY", web sẽ tự chạy Chế độ Demo cục bộ (localStorage).
      */
     const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyAjN-IdAZxrEGSjuFQegFt3S5yMMyg_f_o",
-  authDomain: "bang-phong-than-54546.firebaseapp.com",
-  projectId: "bang-phong-than-54546",
-  storageBucket: "bang-phong-than-54546.firebasestorage.app",
-  messagingSenderId: "945865154910",
-  appId: "1:945865154910:web:c29ac9d3481fafc5c36fcf"
+      apiKey: "AIzaSyAjN-IdAZxrEGSjuFQegFt3S5yMMyg_f_o",
+      authDomain: "bang-phong-than-54546.firebaseapp.com",
+      projectId: "bang-phong-than-54546",
+      storageBucket: "bang-phong-than-54546.firebasestorage.app",
+      messagingSenderId: "945865154910",
+      appId: "1:945865154910:web:c29ac9d3481fafc5c36fcf"
     };
 
     /**
@@ -585,11 +602,13 @@
       charactersLoaded: false,
       commentsByChar: {},        // { [charId]: Comment[] }
       commentsLoadedByChar: {},  // { [charId]: boolean }
+      replyingToByChar: {},      // { [charId]: { rootParentId, replyToId, replyToAuthor, replyToSnippet } }
       expandedComments: new Set(),
       profileSearch: "",
       charSearch: "",
       charTagFilter: "ALL",
-      charSort: "newest",
+      charSort: "custom",
+      sortableInstance: null,
       unsubProfiles: null,
       unsubCharacters: null,
       commentUnsubs: new Map(),  // Map<charId, unsubFn>
@@ -640,6 +659,22 @@
       if (name && name.trim()) {
         localStorage.setItem(STORAGE_KEYS.AUTHOR_NAME, name.trim());
       }
+    }
+
+    function compareCharacters(a, b, sortMode) {
+      if (sortMode === "custom") {
+        const hasA = typeof a.sortOrder === "number";
+        const hasB = typeof b.sortOrder === "number";
+        if (hasA && hasB && a.sortOrder !== b.sortOrder) {
+          return a.sortOrder - b.sortOrder;
+        }
+        if (hasA !== hasB) {
+          return hasA ? -1 : 1;
+        }
+        return toMillis(b.createdAt) - toMillis(a.createdAt);
+      }
+      const diff = toMillis(b.createdAt) - toMillis(a.createdAt);
+      return sortMode === "newest" ? diff : -diff;
     }
 
     function showToast(message, type = "success") {
@@ -897,6 +932,7 @@
           state.expandedComments.forEach((cid) => {
             if (state.characters.some((c) => c.id === cid)) {
               renderCommentsSection(cid);
+              renderReplyBanner(cid);
             } else {
               unsubscribeCommentsForChar(cid);
             }
@@ -956,9 +992,18 @@
         state.commentUnsubs.delete(charId);
       }
       state.expandedComments.delete(charId);
+      delete state.replyingToByChar[charId];
+    }
+
+    function destroySortable() {
+      if (state.sortableInstance) {
+        state.sortableInstance.destroy();
+        state.sortableInstance = null;
+      }
     }
 
     function cleanupCharacterSubscriptions() {
+      destroySortable();
       if (state.unsubCharacters) {
         state.unsubCharacters();
         state.unsubCharacters = null;
@@ -968,6 +1013,7 @@
       state.expandedComments.clear();
       state.commentsByChar = {};
       state.commentsLoadedByChar = {};
+      state.replyingToByChar = {};
     }
 
     // --- CRUD: Profiles ---
@@ -1067,6 +1113,14 @@
 
     // --- CRUD: Characters ---
 
+    function computeNewCharacterSortOrder(existingList) {
+      const numericOrders = existingList
+        .map((c) => c.sortOrder)
+        .filter((v) => typeof v === "number");
+      if (numericOrders.length === 0) return undefined;
+      return Math.min(...numericOrders) - 1;
+    }
+
     async function saveCharacter({ id, name, timeframe, tag, note }) {
       const profileId = state.currentProfileId;
       if (!profileId) return;
@@ -1087,12 +1141,15 @@
           if (target) Object.assign(target, payload);
         } else {
           const newId = generateLocalId("char");
-          dbData.characters[profileId].unshift({
+          const nextOrder = computeNewCharacterSortOrder(dbData.characters[profileId]);
+          const newChar = {
             id: newId,
             ...payload,
             commentCount: 0,
             createdAt: now,
-          });
+          };
+          if (nextOrder !== undefined) newChar.sortOrder = nextOrder;
+          dbData.characters[profileId].unshift(newChar);
           dbData.comments[newId] = [];
           const prof = dbData.profiles.find((p) => p.id === profileId);
           if (prof) prof.characterCount = dbData.characters[profileId].length;
@@ -1106,16 +1163,53 @@
       if (id) {
         await updateDoc(doc(state.db, "profiles", profileId, "characters", id), payload);
       } else {
-        await addDoc(collection(state.db, "profiles", profileId, "characters"), {
+        const nextOrder = computeNewCharacterSortOrder(state.characters);
+        const newDocData = {
           ...payload,
           commentCount: 0,
           createdAt: now,
-        });
+        };
+        if (nextOrder !== undefined) newDocData.sortOrder = nextOrder;
+        await addDoc(collection(state.db, "profiles", profileId, "characters"), newDocData);
         await updateDoc(doc(state.db, "profiles", profileId), {
           characterCount: increment(1),
           updatedAt: now,
         });
       }
+    }
+
+    async function saveCharactersOrder(orderedIds) {
+      const profileId = state.currentProfileId;
+      if (!profileId || !orderedIds.length) return;
+
+      const orderMap = new Map(orderedIds.map((id, idx) => [id, idx]));
+
+      // Cập nhật trước trong bộ nhớ để giao diện không bị giật
+      state.characters = state.characters.map((c) =>
+        orderMap.has(c.id) ? { ...c, sortOrder: orderMap.get(c.id) } : c
+      );
+
+      if (state.isDemoMode) {
+        const dbData = loadDemoDb();
+        const list = dbData.characters[profileId] || [];
+        list.forEach((c) => {
+          if (orderMap.has(c.id)) c.sortOrder = orderMap.get(c.id);
+        });
+        saveDemoDb(dbData);
+        showToast("Đã lưu thứ tự mới!");
+        return;
+      }
+
+      const CHUNK_SIZE = 450;
+      for (let i = 0; i < orderedIds.length; i += CHUNK_SIZE) {
+        const batch = writeBatch(state.db);
+        orderedIds.slice(i, i + CHUNK_SIZE).forEach((charId, offset) => {
+          const ref = doc(state.db, "profiles", profileId, "characters", charId);
+          batch.update(ref, { sortOrder: i + offset });
+        });
+        await batch.commit();
+      }
+      showToast("Đã lưu thứ tự mới!");
     }
 
     async function deleteCharacterCascade(charId) {
@@ -1150,9 +1244,9 @@
       });
     }
 
-    // --- CRUD: Comments ---
+    // --- CRUD: Comments & Replies ---
 
-    async function addComment(charId, authorName, content) {
+    async function addComment(charId, authorName, content, replyMeta = null) {
       const profileId = state.currentProfileId;
       if (!profileId) return;
       const now = Date.now();
@@ -1160,15 +1254,24 @@
       const cleanContent = content.trim();
       saveAuthorName(cleanAuthor);
 
+      const newCommentData = {
+        authorName: cleanAuthor,
+        content: cleanContent,
+        createdAt: now,
+        updatedAt: now,
+      };
+      if (replyMeta && replyMeta.rootParentId) {
+        newCommentData.parentId = replyMeta.rootParentId;
+        newCommentData.replyToId = replyMeta.replyToId || replyMeta.rootParentId;
+        newCommentData.replyToAuthor = replyMeta.replyToAuthor || "";
+      }
+
       if (state.isDemoMode) {
         const dbData = loadDemoDb();
         if (!dbData.comments[charId]) dbData.comments[charId] = [];
         dbData.comments[charId].push({
           id: generateLocalId("cmt"),
-          authorName: cleanAuthor,
-          content: cleanContent,
-          createdAt: now,
-          updatedAt: now,
+          ...newCommentData,
         });
         const charObj = (dbData.characters[profileId] || []).find((c) => c.id === charId);
         if (charObj) charObj.commentCount = dbData.comments[charId].length;
@@ -1179,12 +1282,10 @@
         return;
       }
 
-      await addDoc(collection(state.db, "profiles", profileId, "characters", charId, "comments"), {
-        authorName: cleanAuthor,
-        content: cleanContent,
-        createdAt: now,
-        updatedAt: now,
-      });
+      await addDoc(
+        collection(state.db, "profiles", profileId, "characters", charId, "comments"),
+        newCommentData
+      );
       await updateDoc(doc(state.db, "profiles", profileId, "characters", charId), {
         commentCount: increment(1),
       });
@@ -1465,6 +1566,35 @@
       container.innerHTML = allPill + tagPills;
     }
 
+    function initCharactersSortable(canDrag) {
+      destroySortable();
+      if (!canDrag || typeof Sortable === "undefined") return;
+
+      const listEl = document.getElementById("characters-list");
+      if (!listEl) return;
+
+      state.sortableInstance = new Sortable(listEl, {
+        handle: ".drag-handle",
+        animation: 180,
+        ghostClass: "sortable-ghost",
+        chosenClass: "sortable-chosen",
+        dragClass: "sortable-drag",
+        fallbackTolerance: 3,
+        onEnd: async (evt) => {
+          if (evt.oldIndex === evt.newIndex) return;
+          const orderedIds = Array.from(listEl.querySelectorAll(":scope > article[data-char-id]"))
+            .map((el) => el.dataset.charId)
+            .filter(Boolean);
+          try {
+            await saveCharactersOrder(orderedIds);
+          } catch (err) {
+            handleFirestoreError(err, "Không thể lưu thứ tự mới.");
+            renderProfileDetailBody();
+          }
+        },
+      });
+    }
+
     function renderProfileDetailBody() {
       renderProfileHeader();
       renderFilterPills();
@@ -1472,17 +1602,40 @@
       const loadingEl = document.getElementById("detail-loading");
       const listEl = document.getElementById("characters-list");
       const emptyEl = document.getElementById("detail-empty");
+      const dragHintEl = document.getElementById("char-drag-hint");
+
+      destroySortable();
 
       if (!state.charactersLoaded) {
         loadingEl.classList.remove("hidden");
         listEl.innerHTML = "";
         emptyEl.classList.add("hidden");
+        dragHintEl.classList.add("hidden");
+        dragHintEl.classList.remove("flex");
         return;
       }
 
       loadingEl.classList.add("hidden");
 
       const keyword = state.charSearch.trim().toLowerCase();
+      const canDrag =
+        state.charSort === "custom" &&
+        state.charTagFilter === "ALL" &&
+        !keyword &&
+        state.characters.length >= 2;
+
+      // Hiện gợi ý kéo thả khi có từ 2 nhân vật trở lên
+      if (state.characters.length >= 2) {
+        dragHintEl.classList.remove("hidden");
+        dragHintEl.classList.add("flex");
+        dragHintEl.innerHTML = canDrag
+          ? `<span>↕️</span><span>Giữ nút <strong class="font-bold text-ink">⠿</strong> ở góc trái mỗi thẻ rồi kéo thả để sắp xếp lại thứ tự.</span>`
+          : `<span>💡</span><span>Chuyển về <strong class="font-bold text-ink">Thứ tự tùy chỉnh</strong> và bỏ lọc/tìm kiếm để kéo thả sắp xếp danh sách.</span>`;
+      } else {
+        dragHintEl.classList.add("hidden");
+        dragHintEl.classList.remove("flex");
+      }
+
       let filtered = state.characters.filter((c) => {
         if (state.charTagFilter !== "ALL" && c.tag !== state.charTagFilter) return false;
         if (!keyword) return true;
@@ -1493,10 +1646,7 @@
         );
       });
 
-      filtered.sort((a, b) => {
-        const diff = toMillis(b.createdAt) - toMillis(a.createdAt);
-        return state.charSort === "newest" ? diff : -diff;
-      });
+      filtered.sort((a, b) => compareCharacters(a, b, state.charSort));
 
       if (filtered.length === 0) {
         listEl.innerHTML = "";
@@ -1523,11 +1673,30 @@
             ? loadedComments.length
             : Math.max(0, Number(c.commentCount) || 0);
 
+          const dragHandleHtml = canDrag
+            ? `<button
+                type="button"
+                title="Giữ và kéo để sắp xếp lại vị trí"
+                aria-label="Kéo để sắp xếp lại"
+                class="drag-handle touch-none inline-flex h-7 w-7 shrink-0 cursor-grab items-center justify-center rounded-xl border border-stone-200/80 bg-stone-50 text-stone-400 transition hover:border-amber-300 hover:bg-amber-50 hover:text-amber-700 active:cursor-grabbing"
+              >
+                <svg class="h-4 w-4" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                  <circle cx="5.5" cy="3.5" r="1.3"></circle>
+                  <circle cx="10.5" cy="3.5" r="1.3"></circle>
+                  <circle cx="5.5" cy="8" r="1.3"></circle>
+                  <circle cx="10.5" cy="8" r="1.3"></circle>
+                  <circle cx="5.5" cy="12.5" r="1.3"></circle>
+                  <circle cx="10.5" cy="12.5" r="1.3"></circle>
+                </svg>
+              </button>`
+            : "";
+
           return `
-            <article class="rounded-3xl border border-stone-200/80 bg-white p-5 card-shadow animate-fade-up sm:p-6">
-              <!-- Top row: Tag + Timeframe + Actions -->
+            <article data-char-id="${escapeHtml(c.id)}" class="rounded-3xl border border-stone-200/80 bg-white p-5 card-shadow animate-fade-up sm:p-6">
+              <!-- Top row: Drag Handle + Tag + Timeframe + Actions -->
               <div class="flex flex-wrap items-start justify-between gap-2">
                 <div class="flex flex-wrap items-center gap-2">
+                  ${dragHandleHtml}
                   <span class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-extrabold ${tagMeta.badgeClass}">
                     <span>${tagMeta.emoji}</span>
                     <span>${escapeHtml(tagMeta.label)}</span>
@@ -1602,6 +1771,7 @@
                 <div data-comments-list="${escapeHtml(c.id)}" class="space-y-2.5"></div>
 
                 <form data-comment-form="${escapeHtml(c.id)}" class="space-y-2.5 rounded-2xl bg-stone-50 p-3.5">
+                  <div data-reply-banner="${escapeHtml(c.id)}" class="hidden items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"></div>
                   <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
                     <input
                       type="text"
@@ -1636,17 +1806,117 @@
         })
         .join("");
 
-      // Điền nội dung bình luận cho các thẻ đang mở
+      // Điền nội dung bình luận & thanh reply cho các thẻ đang mở
       filtered.forEach((c) => {
         if (state.expandedComments.has(c.id)) {
           renderCommentsSection(c.id);
+          renderReplyBanner(c.id);
         }
       });
+
+      // Kích hoạt kéo thả sắp xếp
+      initCharactersSortable(canDrag);
     }
 
     function updateCommentCountBadge(charId, count) {
       const badge = document.querySelector(`[data-comment-count="${CSS.escape(charId)}"]`);
       if (badge) badge.textContent = String(Math.max(0, count));
+    }
+
+    function renderReplyBanner(charId) {
+      const bannerEl = document.querySelector(`[data-reply-banner="${CSS.escape(charId)}"]`);
+      const formEl = document.querySelector(`[data-comment-form="${CSS.escape(charId)}"]`);
+      if (!bannerEl) return;
+
+      const replyMeta = state.replyingToByChar[charId];
+      const contentInput = formEl?.querySelector('input[name="content"]');
+      const submitBtn = formEl?.querySelector('button[type="submit"]');
+
+      if (!replyMeta) {
+        bannerEl.classList.add("hidden");
+        bannerEl.classList.remove("flex");
+        bannerEl.innerHTML = "";
+        if (contentInput) contentInput.placeholder = "Viết bình luận hóng hớt tại đây... *";
+        if (submitBtn && !submitBtn.disabled) submitBtn.textContent = "Gửi bình luận";
+        return;
+      }
+
+      const snippet = (replyMeta.replyToSnippet || "").trim();
+      const shortSnippet = snippet.length > 60 ? snippet.slice(0, 60) + "..." : snippet;
+
+      bannerEl.classList.remove("hidden");
+      bannerEl.classList.add("flex");
+      bannerEl.innerHTML = `
+        <div class="min-w-0 flex-1">
+          <span class="font-bold">↩️ Đang trả lời @${escapeHtml(replyMeta.replyToAuthor)}</span>
+          ${shortSnippet ? `<span class="ml-1.5 text-amber-800/80">"${escapeHtml(shortSnippet)}"</span>` : ""}
+        </div>
+        <button
+          type="button"
+          data-action="cancel-reply"
+          data-char-id="${escapeHtml(charId)}"
+          class="shrink-0 rounded-lg px-2 py-0.5 text-[11px] font-bold text-amber-800 transition hover:bg-amber-200/70"
+        >
+          ✕ Hủy
+        </button>
+      `;
+
+      if (contentInput) contentInput.placeholder = `Trả lời @${replyMeta.replyToAuthor}... *`;
+      if (submitBtn && !submitBtn.disabled) submitBtn.textContent = "Gửi phản hồi";
+    }
+
+    function renderCommentCardHtml(charId, cmt, { isReply = false, isOrphanReply = false } = {}) {
+      const isEdited = toMillis(cmt.updatedAt) > toMillis(cmt.createdAt) + 1000;
+      const showReplyBadge = (isReply || isOrphanReply) && cmt.replyToAuthor;
+
+      return `
+        <div class="rounded-2xl border ${isReply ? "border-amber-100/90 bg-white" : "border-stone-100 bg-stone-50/70"} px-3.5 py-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-xs font-extrabold text-ink">${escapeHtml(cmt.authorName)}</span>
+              ${
+                showReplyBadge
+                  ? `<span class="rounded-md bg-amber-100/80 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                      ↳ @${escapeHtml(cmt.replyToAuthor)}${isOrphanReply ? " (bình luận gốc đã xóa)" : ""}
+                    </span>`
+                  : ""
+              }
+              <span class="text-[11px] text-stone-400">• ${formatDateTime(cmt.createdAt)}</span>
+              ${isEdited ? `<span class="rounded bg-stone-200/70 px-1.5 py-0.5 text-[10px] font-medium italic text-stone-500">đã chỉnh sửa</span>` : ""}
+            </div>
+            <div class="flex items-center gap-1">
+              <button
+                type="button"
+                data-action="reply-comment"
+                data-char-id="${escapeHtml(charId)}"
+                data-comment-id="${escapeHtml(cmt.id)}"
+                class="rounded-lg px-2 py-1 text-[11px] font-semibold text-amber-700 transition hover:bg-amber-50 hover:text-amber-900"
+              >
+                ↩️ Trả lời
+              </button>
+              <button
+                type="button"
+                data-action="edit-comment"
+                data-char-id="${escapeHtml(charId)}"
+                data-comment-id="${escapeHtml(cmt.id)}"
+                class="rounded-lg px-2 py-1 text-[11px] font-semibold text-stone-500 transition hover:bg-white hover:text-ink"
+              >
+                Sửa
+              </button>
+              <button
+                type="button"
+                data-action="delete-comment"
+                data-char-id="${escapeHtml(charId)}"
+                data-comment-id="${escapeHtml(cmt.id)}"
+                class="rounded-lg px-2 py-1 text-[11px] font-semibold text-stone-500 transition hover:bg-red-50 hover:text-red-600"
+              >
+                Xóa
+              </button>
+            </div>
+          </div>
+          <p class="mt-1 whitespace-pre-line break-words text-sm text-stone-700">${escapeHtml(cmt.content)}</p>
+        </div>
+      `;
     }
 
     function renderCommentsSection(charId) {
@@ -1670,39 +1940,41 @@
         return;
       }
 
-      listEl.innerHTML = comments
-        .map((cmt) => {
-          const isEdited = toMillis(cmt.updatedAt) > toMillis(cmt.createdAt) + 1000;
+      // Gom bình luận gốc và các phản hồi tương ứng
+      const commentMap = new Map(comments.map((c) => [c.id, c]));
+      const topLevel = [];
+      const repliesByParent = new Map();
+
+      comments.forEach((cmt) => {
+        if (cmt.parentId && commentMap.has(cmt.parentId)) {
+          if (!repliesByParent.has(cmt.parentId)) repliesByParent.set(cmt.parentId, []);
+          repliesByParent.get(cmt.parentId).push(cmt);
+        } else {
+          topLevel.push(cmt);
+        }
+      });
+
+      listEl.innerHTML = topLevel
+        .map((parentCmt) => {
+          const isOrphanReply = Boolean(parentCmt.parentId);
+          const replies = repliesByParent.get(parentCmt.id) || [];
+          const parentHtml = renderCommentCardHtml(charId, parentCmt, {
+            isReply: false,
+            isOrphanReply,
+          });
+
+          if (replies.length === 0) return parentHtml;
+
+          const repliesHtml = replies
+            .map((rep) => renderCommentCardHtml(charId, rep, { isReply: true }))
+            .join("");
+
           return `
-            <div class="rounded-2xl border border-stone-100 bg-stone-50/70 px-3.5 py-2.5">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <span class="text-xs font-extrabold text-ink">${escapeHtml(cmt.authorName)}</span>
-                  <span class="text-[11px] text-stone-400">• ${formatDateTime(cmt.createdAt)}</span>
-                  ${isEdited ? `<span class="rounded bg-stone-200/70 px-1.5 py-0.5 text-[10px] font-medium italic text-stone-500">đã chỉnh sửa</span>` : ""}
-                </div>
-                <div class="flex items-center gap-1">
-                  <button
-                    type="button"
-                    data-action="edit-comment"
-                    data-char-id="${escapeHtml(charId)}"
-                    data-comment-id="${escapeHtml(cmt.id)}"
-                    class="rounded-lg px-2 py-1 text-[11px] font-semibold text-stone-500 transition hover:bg-white hover:text-ink"
-                  >
-                    Sửa
-                  </button>
-                  <button
-                    type="button"
-                    data-action="delete-comment"
-                    data-char-id="${escapeHtml(charId)}"
-                    data-comment-id="${escapeHtml(cmt.id)}"
-                    class="rounded-lg px-2 py-1 text-[11px] font-semibold text-stone-500 transition hover:bg-red-50 hover:text-red-600"
-                  >
-                    Xóa
-                  </button>
-                </div>
+            <div class="space-y-2">
+              ${parentHtml}
+              <div class="ml-4 space-y-2 border-l-2 border-amber-200/80 pl-3 sm:ml-6 sm:pl-3.5">
+                ${repliesHtml}
               </div>
-              <p class="mt-1 whitespace-pre-line break-words text-sm text-stone-700">${escapeHtml(cmt.content)}</p>
             </div>
           `;
         })
@@ -1718,9 +1990,9 @@
       state.currentProfileId = null;
       state.charSearch = "";
       state.charTagFilter = "ALL";
-      state.charSort = "newest";
+      state.charSort = "custom";
       document.getElementById("char-search-input").value = "";
-      document.getElementById("char-sort-select").value = "newest";
+      document.getElementById("char-sort-select").value = "custom";
       document.getElementById("detail-view").classList.add("hidden");
       document.getElementById("home-view").classList.remove("hidden");
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1733,9 +2005,9 @@
       state.currentProfileId = profileId;
       state.charSearch = "";
       state.charTagFilter = "ALL";
-      state.charSort = "newest";
+      state.charSort = "custom";
       document.getElementById("char-search-input").value = "";
-      document.getElementById("char-sort-select").value = "newest";
+      document.getElementById("char-sort-select").value = "custom";
       document.getElementById("home-view").classList.add("hidden");
       document.getElementById("detail-view").classList.remove("hidden");
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1798,6 +2070,32 @@
       document.getElementById("edit-comment-content").value = cmt.content || "";
       openModal("edit-comment-modal");
       setTimeout(() => document.getElementById("edit-comment-content").focus(), 50);
+    }
+
+    function startReplyToComment(charId, commentId) {
+      const comments = state.commentsByChar[charId] || [];
+      const target = comments.find((c) => c.id === commentId);
+      if (!target) return;
+
+      // Luôn gom phản hồi về bình luận gốc cùng nhánh để hiển thị gọn trên điện thoại
+      const hasValidParent = target.parentId && comments.some((c) => c.id === target.parentId);
+      const rootParentId = hasValidParent ? target.parentId : target.id;
+
+      state.replyingToByChar[charId] = {
+        rootParentId,
+        replyToId: target.id,
+        replyToAuthor: target.authorName || "Ẩn danh",
+        replyToSnippet: target.content || "",
+      };
+
+      renderReplyBanner(charId);
+
+      const formEl = document.querySelector(`[data-comment-form="${CSS.escape(charId)}"]`);
+      if (formEl) {
+        formEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        const contentInput = formEl.querySelector('input[name="content"]');
+        if (contentInput) setTimeout(() => contentInput.focus(), 120);
+      }
     }
 
     // =========================================================================
@@ -2076,14 +2374,21 @@
             const arrow = btn.querySelector("span:last-child");
             if (arrow) arrow.textContent = "▲";
             subscribeComments(state.currentProfileId, id);
+            renderReplyBanner(id);
           } else {
             unsubscribeCommentsForChar(id);
+            renderReplyBanner(id);
             panel.classList.add("hidden");
             btn.classList.remove("border-amber-300", "bg-amber-50", "text-amber-900");
             btn.classList.add("border-stone-200", "bg-white", "text-stone-700");
             const arrow = btn.querySelector("span:last-child");
             if (arrow) arrow.textContent = "▼";
           }
+        } else if (action === "reply-comment") {
+          startReplyToComment(charId, commentId);
+        } else if (action === "cancel-reply") {
+          delete state.replyingToByChar[charId];
+          renderReplyBanner(charId);
         } else if (action === "edit-comment") {
           openEditCommentModal(charId, commentId);
         } else if (action === "delete-comment") {
@@ -2098,7 +2403,7 @@
         }
       });
 
-      // Submit Comment Form (Delegated)
+      // Submit Comment / Reply Form (Delegated)
       charListEl.addEventListener("submit", async (e) => {
         const form = e.target.closest("[data-comment-form]");
         if (!form) return;
@@ -2117,21 +2422,25 @@
           return;
         }
 
+        const replyMeta = state.replyingToByChar[charId] || null;
+
         submitBtn.disabled = true;
         submitBtn.textContent = "Đang gửi...";
         try {
-          await addComment(charId, authorName, content);
+          await addComment(charId, authorName, content, replyMeta);
           contentInput.value = "";
+          delete state.replyingToByChar[charId];
+          renderReplyBanner(charId);
           // Điền sẵn tên vừa dùng cho các ô bình luận khác đang mở
           document.querySelectorAll('form[data-comment-form] input[name="authorName"]').forEach((inp) => {
             inp.value = authorName;
           });
-          showToast("Đã gửi bình luận!");
+          showToast(replyMeta ? "Đã gửi phản hồi!" : "Đã gửi bình luận!");
         } catch (err) {
           handleFirestoreError(err, "Không thể gửi bình luận.");
         } finally {
           submitBtn.disabled = false;
-          submitBtn.textContent = "Gửi bình luận";
+          submitBtn.textContent = state.replyingToByChar[charId] ? "Gửi phản hồi" : "Gửi bình luận";
         }
       });
     }
