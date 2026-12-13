@@ -1,0 +1,2156 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hồ Sơ Nhân Vật — Lưu Bút Nhóm Bạn</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FFFBF5',
+            warm: '#F7EFE5',
+            ink: '#2B2623',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #FFFBF5;
+      color: #2B2623;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .card-shadow {
+      box-shadow: 0 4px 20px -2px rgba(43, 38, 35, 0.06), 0 2px 6px -1px rgba(43, 38, 35, 0.04);
+    }
+    .card-shadow-hover:hover {
+      box-shadow: 0 12px 28px -4px rgba(43, 38, 35, 0.1), 0 4px 10px -2px rgba(43, 38, 35, 0.05);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.22s ease-out forwards;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(16px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-toast {
+      animation: toastIn 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans antialiased selection:bg-amber-200 selection:text-ink">
+
+  <!-- ==================== PASSCODE GATE ==================== -->
+  <div id="passcode-gate" class="fixed inset-0 z-50 hidden items-center justify-center bg-cream/95 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-3xl border border-amber-100 bg-white p-7 text-center card-shadow animate-fade-up">
+      <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-100 text-3xl">🔒</div>
+      <h1 class="text-xl font-extrabold text-ink">Khu Vực Nhóm Kín</h1>
+      <p class="mt-1.5 text-sm text-stone-500">Nhập mật khẩu chung của nhóm để mở cuốn lưu bút nhé.</p>
+      <form id="passcode-form" class="mt-5 space-y-3">
+        <input
+          id="passcode-input"
+          type="password"
+          placeholder="Nhập mật khẩu nhóm..."
+          autocomplete="off"
+          class="w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-center text-base font-medium outline-none transition focus:border-amber-400 focus:bg-white focus:ring-4 focus:ring-amber-100"
+          required
+        />
+        <p id="passcode-error" class="hidden text-xs font-medium text-red-600">Sai mật khẩu rồi, thử lại nha!</p>
+        <button
+          type="submit"
+          class="w-full rounded-2xl bg-ink py-3 text-sm font-bold text-white transition hover:bg-stone-800 active:scale-[0.98]"
+        >
+          Mở khóa lưu bút
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== DEMO MODE BANNER ==================== -->
+  <div id="demo-banner" class="hidden border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-center text-xs sm:text-sm text-amber-900">
+    <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-x-2 gap-y-1">
+      <span class="font-bold">🧪 Chế độ Dùng Thử Cục Bộ (Demo Mode):</span>
+      <span>Chưa dán <code class="rounded bg-amber-200/70 px-1.5 py-0.5 font-mono text-xs">FIREBASE_CONFIG</code>, dữ liệu hiện chỉ lưu trên máy bạn. Dán cấu hình Firebase vào file <code class="rounded bg-amber-200/70 px-1.5 py-0.5 font-mono text-xs">index.html</code> để đồng bộ chung cả nhóm.</span>
+    </div>
+  </div>
+
+  <!-- ==================== HEADER ==================== -->
+  <header class="sticky top-0 z-30 border-b border-stone-200/70 bg-cream/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+      <button id="brand-home-btn" type="button" class="flex items-center gap-3 text-left transition hover:opacity-85">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-200 to-rose-200 text-xl shadow-sm">
+          📔
+        </div>
+        <div>
+          <h1 class="text-base font-extrabold leading-tight tracking-tight text-ink sm:text-lg">Hồ Sơ Nhân Vật</h1>
+          <p class="text-[11px] font-medium text-stone-500 sm:text-xs">Nhật ký những người từng ghé ngang đời</p>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-2">
+        <span id="connection-badge" class="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3 py-1 text-xs font-semibold text-stone-600 shadow-sm">
+          <span class="h-2 w-2 rounded-full bg-stone-400"></span>
+          <span>Đang kết nối...</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="mx-auto max-w-5xl px-4 pb-20 pt-6 sm:px-6">
+
+    <!-- ===== VIEW 1: HOME (PROFILE LIST) ===== -->
+    <section id="home-view" class="space-y-6">
+      <!-- Hero / Action Bar -->
+      <div class="flex flex-col gap-4 rounded-3xl border border-stone-200/70 bg-white p-5 card-shadow sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div>
+          <h2 class="text-xl font-extrabold text-ink sm:text-2xl">Tủ Hồ Sơ Nhóm Mình ✨</h2>
+          <p class="mt-1 text-sm text-stone-500">Chọn một profile để hóng chuyện hoặc tự tạo góc riêng của bạn.</p>
+        </div>
+        <button
+          id="open-create-profile-btn"
+          type="button"
+          class="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-ink px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-stone-800 active:scale-[0.98]"
+        >
+          <span class="text-base leading-none">+</span>
+          <span>Tạo Profile mới</span>
+        </button>
+      </div>
+
+      <!-- Search Profiles -->
+      <div class="relative">
+        <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-stone-400">🔍</span>
+        <input
+          id="profile-search-input"
+          type="search"
+          placeholder="Tìm profile theo tên hoặc mô tả..."
+          class="w-full rounded-2xl border border-stone-200 bg-white py-3 pl-11 pr-4 text-sm outline-none transition placeholder:text-stone-400 focus:border-amber-400 focus:ring-4 focus:ring-amber-100"
+        />
+      </div>
+
+      <!-- Home Loading State -->
+      <div id="home-loading" class="hidden py-14 text-center">
+        <div class="mx-auto h-9 w-9 animate-spin rounded-full border-4 border-amber-200 border-t-amber-500"></div>
+        <p class="mt-3 text-sm font-medium text-stone-500">Đang lật mở cuốn lưu bút...</p>
+      </div>
+
+      <!-- Profile Cards Grid -->
+      <div id="profiles-grid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+
+      <!-- Home Empty State -->
+      <div id="home-empty" class="hidden rounded-3xl border-2 border-dashed border-stone-200 bg-white/70 px-6 py-14 text-center">
+        <div class="mx-auto mb-3 text-4xl">🪴</div>
+        <h3 id="home-empty-title" class="text-base font-bold text-ink">Chưa có Profile nào hết trơn!</h3>
+        <p id="home-empty-desc" class="mt-1 text-sm text-stone-500">Hãy là người mở bát đầu tiên bằng cách bấm nút "+ Tạo Profile mới" phía trên nha.</p>
+      </div>
+    </section>
+
+    <!-- ===== VIEW 2: PROFILE DETAIL & CHARACTERS ===== -->
+    <section id="detail-view" class="hidden space-y-6">
+      <!-- Top Navigation -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <button
+          id="back-to-home-btn"
+          type="button"
+          class="inline-flex items-center gap-2 rounded-2xl border border-stone-200 bg-white px-4 py-2.5 text-sm font-bold text-stone-700 shadow-sm transition hover:bg-stone-50 active:scale-[0.98]"
+        >
+          <span>←</span>
+          <span>Quay lại danh sách</span>
+        </button>
+
+        <div class="flex items-center gap-2">
+          <button
+            id="detail-edit-profile-btn"
+            type="button"
+            class="rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 transition hover:bg-stone-50"
+          >
+            ✏️ Sửa Profile
+          </button>
+          <button
+            id="detail-delete-profile-btn"
+            type="button"
+            class="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+          >
+            🗑️ Xóa Profile
+          </button>
+        </div>
+      </div>
+
+      <!-- Profile Header & Quick Tag Stats -->
+      <div class="rounded-3xl border border-stone-200/70 bg-white p-5 card-shadow sm:p-6">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div class="flex items-start gap-4">
+            <div id="detail-profile-emoji" class="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-warm text-4xl shadow-inner">
+              😎
+            </div>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 id="detail-profile-name" class="break-words text-xl font-extrabold text-ink sm:text-2xl"></h2>
+                <span id="detail-char-total" class="rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-bold text-stone-600">0 nhân vật</span>
+              </div>
+              <p id="detail-profile-bio" class="mt-1.5 whitespace-pre-line break-words text-sm text-stone-600"></p>
+            </div>
+          </div>
+
+          <button
+            id="open-create-char-btn"
+            type="button"
+            class="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-ink px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-stone-800 active:scale-[0.98]"
+          >
+            <span class="text-base leading-none">+</span>
+            <span>Thêm nhân vật</span>
+          </button>
+        </div>
+
+        <!-- Quick Stats per 6 Tags -->
+        <div class="mt-5 border-t border-stone-100 pt-4">
+          <p class="mb-2.5 text-xs font-bold uppercase tracking-wider text-stone-400">Thống kê nhanh theo mác</p>
+          <div id="detail-tag-stats" class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6"></div>
+        </div>
+      </div>
+
+      <!-- Filter, Search & Sort Controls -->
+      <div class="space-y-3 rounded-3xl border border-stone-200/70 bg-white p-4 card-shadow sm:p-5">
+        <div class="flex flex-col gap-3 sm:flex-row">
+          <div class="relative flex-1">
+            <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400">🔍</span>
+            <input
+              id="char-search-input"
+              type="search"
+              placeholder="Tìm nhân vật theo tên hoặc nội dung ghi chú..."
+              class="w-full rounded-2xl border border-stone-200 bg-stone-50/70 py-2.5 pl-10 pr-4 text-sm outline-none transition placeholder:text-stone-400 focus:border-amber-400 focus:bg-white focus:ring-4 focus:ring-amber-100"
+            />
+          </div>
+          <select
+            id="char-sort-select"
+            class="rounded-2xl border border-stone-200 bg-stone-50/70 px-4 py-2.5 text-sm font-semibold text-stone-700 outline-none transition focus:border-amber-400 focus:bg-white focus:ring-4 focus:ring-amber-100"
+          >
+            <option value="newest">🕒 Mới nhất</option>
+            <option value="oldest">🕰️ Cũ nhất</option>
+          </select>
+        </div>
+
+        <!-- Filter Pills -->
+        <div id="char-filter-pills" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Detail Loading State -->
+      <div id="detail-loading" class="hidden py-14 text-center">
+        <div class="mx-auto h-9 w-9 animate-spin rounded-full border-4 border-amber-200 border-t-amber-500"></div>
+        <p class="mt-3 text-sm font-medium text-stone-500">Đang tải danh sách nhân vật...</p>
+      </div>
+
+      <!-- Characters List -->
+      <div id="characters-list" class="space-y-4"></div>
+
+      <!-- Detail Empty State -->
+      <div id="detail-empty" class="hidden rounded-3xl border-2 border-dashed border-stone-200 bg-white/70 px-6 py-14 text-center">
+        <div class="mx-auto mb-3 text-4xl">🕵️</div>
+        <h3 id="detail-empty-title" class="text-base font-bold text-ink">Chưa có nhân vật nào trong hồ sơ này!</h3>
+        <p id="detail-empty-desc" class="mt-1 text-sm text-stone-500">Bấm "+ Thêm nhân vật" để bắt đầu kể chuyện nha.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL: CREATE / EDIT PROFILE ==================== -->
+  <div id="profile-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-ink/50 p-4 backdrop-blur-xs">
+    <div class="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl bg-white p-6 card-shadow animate-fade-up">
+      <div class="flex items-center justify-between">
+        <h3 id="profile-modal-title" class="text-lg font-extrabold text-ink">Tạo Profile mới</h3>
+        <button type="button" data-close-modal="profile-modal" class="rounded-xl p-1.5 text-stone-400 transition hover:bg-stone-100 hover:text-ink">✕</button>
+      </div>
+
+      <form id="profile-form" class="mt-4 space-y-4">
+        <input type="hidden" id="profile-id-input" />
+
+        <div>
+          <label class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-stone-500">Chọn Emoji đại diện</label>
+          <div id="emoji-picker" class="grid grid-cols-8 gap-1.5 rounded-2xl border border-stone-200 bg-stone-50 p-2.5"></div>
+          <input type="hidden" id="profile-emoji-input" value="😎" />
+        </div>
+
+        <div>
+          <label for="profile-name-input" class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-stone-500">
+            Tên Profile <span class="text-red-500">*</span>
+          </label>
+          <input
+            id="profile-name-input"
+            type="text"
+            maxlength="60"
+            placeholder="VD: Minh Khang, Bé Na, Hội Trưởng..."
+            class="w-full rounded-2xl border border-stone-200 bg-stone-50/70 px-4 py-2.5 text-sm outline-none transition focus:border-amber-400 focus:bg-white focus:ring-4 focus:ring-amber-100"
+            required
+          />
+        </div>
+
+        <div>
+          <label for="profile-bio-input" class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-stone-500">
+            Mô tả ngắn / Bio (tùy chọn)
+          </label>
+          <textarea
+            id="profile-bio-input"
+            rows="3"
+            maxlength="250"
+            placeholder="VD: Góc tổng kết tình trường đầy biến động từ năm nhất tới giờ..."
+            class="w-full resize-none rounded-2xl border border-stone-200 bg-stone-50/70 px-4 py-2.5 text-sm outline-none transition focus:border-amber-400 focus:bg-white focus:ring-4 focus:ring-amber-100"
+          ></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="profile-modal" class="rounded-2xl border border-stone-200 px-4 py-2.5 text-sm font-bold text-stone-600 transition hover:bg-stone-50">
+            Hủy
+          </button>
+          <button id="profile-submit-btn" type="submit" class="rounded-2xl bg-ink px-5 py-2.5 text-sm font-bold text-white transition hover:bg-stone-800 disabled:opacity-60">
+            Lưu Profile
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CREATE / EDIT CHARACTER ==================== -->
+  <div id="char-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-ink/50 p-4 backdrop-blur-xs">
+    <div class="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 card-shadow animate-fade-up">
+      <div class="flex items-center justify-between">
+        <h3 id="char-modal-title" class="text-lg font-extrabold text-ink">Thêm nhân vật mới</h3>
+        <button type="button" data-close-modal="char-modal" class="rounded-xl p-1.5 text-stone-400 transition hover:bg-stone-100 hover:text-ink">✕</button>
+      </div>
+
+      <form id="char-form" class="mt-4 space-y-4">
+        <input type="hidden" id="char-id-input" />
+
+        <div>
+          <label for="char-name-input" class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-stone-500">
+            Tên / Biệt danh nhân vật <span class="text-red-500">*</span>
+          </label>
+          <input
+            id="char-name-input"
+            type="text"
+            maxlength="80"
+            placeholder="VD: Anh B lớp Toán, Crush cũ năm lớp 11..."
+            class="w-full rounded-2xl border border-stone-200 bg-stone-50/70 px-4 py-2.5 text-sm outline-none transition focus:border-amber-400 focus:bg-white focus:ring-4 focus:ring-amber-100"
+            required
+          />
+        </div>
+
+        <div>
+          <label for="char-timeframe-input" class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-stone-500">
+            Khoảng thời gian tiếp xúc
+          </label>
+          <input
+            id="char-timeframe-input"
+            type="text"
+            maxlength="120"
+            placeholder="VD: Tháng 9/2023 - Hè 2024, hoặc Cấp 3 tới giờ..."
+            class="w-full rounded-2xl border border-stone-200 bg-stone-50/70 px-4 py-2.5 text-sm outline-none transition focus:border-amber-400 focus:bg-white focus:ring-4 focus:ring-amber-100"
+          />
+        </div>
+
+        <div>
+          <label class="mb-2 block text-xs font-bold uppercase tracking-wide text-stone-500">
+            Gắn mác phân loại <span class="text-red-500">*</span>
+          </label>
+          <div id="char-tag-options" class="grid grid-cols-2 gap-2"></div>
+        </div>
+
+        <div>
+          <label for="char-note-input" class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-stone-500">
+            Ghi chú / Câu chuyện chi tiết
+          </label>
+          <textarea
+            id="char-note-input"
+            rows="5"
+            placeholder="Kể lại kỷ niệm, plot twist, hay lý do gắn mác này... (có thể xuống dòng thoải mái)"
+            class="w-full rounded-2xl border border-stone-200 bg-stone-50/70 px-4 py-2.5 text-sm outline-none transition focus:border-amber-400 focus:bg-white focus:ring-4 focus:ring-amber-100"
+          ></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="char-modal" class="rounded-2xl border border-stone-200 px-4 py-2.5 text-sm font-bold text-stone-600 transition hover:bg-stone-50">
+            Hủy
+          </button>
+          <button id="char-submit-btn" type="submit" class="rounded-2xl bg-ink px-5 py-2.5 text-sm font-bold text-white transition hover:bg-stone-800 disabled:opacity-60">
+            Lưu nhân vật
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EDIT COMMENT ==================== -->
+  <div id="edit-comment-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-ink/50 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-md rounded-3xl bg-white p-6 card-shadow animate-fade-up">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-ink">Chỉnh sửa bình luận</h3>
+        <button type="button" data-close-modal="edit-comment-modal" class="rounded-xl p-1.5 text-stone-400 transition hover:bg-stone-100 hover:text-ink">✕</button>
+      </div>
+
+      <form id="edit-comment-form" class="mt-4 space-y-4">
+        <input type="hidden" id="edit-comment-char-id" />
+        <input type="hidden" id="edit-comment-id" />
+
+        <div>
+          <label class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-stone-500">Người bình luận</label>
+          <p id="edit-comment-author" class="rounded-xl bg-stone-100 px-3.5 py-2 text-sm font-bold text-stone-700"></p>
+        </div>
+
+        <div>
+          <label for="edit-comment-content" class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-stone-500">
+            Nội dung bình luận <span class="text-red-500">*</span>
+          </label>
+          <textarea
+            id="edit-comment-content"
+            rows="4"
+            class="w-full rounded-2xl border border-stone-200 bg-stone-50/70 px-4 py-2.5 text-sm outline-none transition focus:border-amber-400 focus:bg-white focus:ring-4 focus:ring-amber-100"
+            required
+          ></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="edit-comment-modal" class="rounded-2xl border border-stone-200 px-4 py-2.5 text-sm font-bold text-stone-600 transition hover:bg-stone-50">
+            Hủy
+          </button>
+          <button id="edit-comment-submit-btn" type="submit" class="rounded-2xl bg-ink px-5 py-2.5 text-sm font-bold text-white transition hover:bg-stone-800 disabled:opacity-60">
+            Cập nhật
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CONFIRM DELETE ==================== -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/50 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-sm rounded-3xl bg-white p-6 card-shadow animate-fade-up">
+      <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-red-100 text-2xl">⚠️</div>
+      <h3 id="confirm-modal-title" class="text-center text-lg font-extrabold text-ink">Xác nhận xóa</h3>
+      <p id="confirm-modal-message" class="mt-2 text-center text-sm text-stone-600"></p>
+
+      <div class="mt-6 flex gap-2.5">
+        <button type="button" data-close-modal="confirm-modal" class="flex-1 rounded-2xl border border-stone-200 py-2.5 text-sm font-bold text-stone-600 transition hover:bg-stone-50">
+          Hủy bỏ
+        </button>
+        <button id="confirm-action-btn" type="button" class="flex-1 rounded-2xl bg-red-600 py-2.5 text-sm font-bold text-white transition hover:bg-red-700 disabled:opacity-60">
+          Xóa luôn
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST CONTAINER ==================== -->
+  <div id="toast-container" class="pointer-events-none fixed bottom-5 right-4 left-4 z-50 flex flex-col items-center gap-2 sm:left-auto sm:right-6 sm:items-end"></div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      getDocs,
+      onSnapshot,
+      query,
+      orderBy,
+      increment,
+      writeBatch
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. CONFIG (CẤU HÌNH FIREBASE & MẬT KHẨU NHÓM)
+    // =========================================================================
+
+    /**
+     * HƯỚNG DẪN DÁN FIREBASE CONFIG:
+     * 1. Vào Firebase Console -> Project settings -> Your apps -> Web app (</>)
+     * 2. Copy 6 dòng trong đối tượng firebaseConfig và dán đè vào bên dưới.
+     * 3. Nếu giữ nguyên "YOUR_API_KEY", web sẽ tự chạy Chế độ Demo cục bộ (localStorage).
+     */
+    const FIREBASE_CONFIG = {
+      <script type="module">
+  // Import the functions you need from the SDKs you need
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
+  // TODO: Add SDKs for Firebase products that you want to use
+  // https://firebase.google.com/docs/web/setup#available-libraries
+
+  // Your web app's Firebase configuration
+  const firebaseConfig = {
+    apiKey: "AIzaSyAjN-IdAZxrEGSjuFQegFt3S5yMMyg_f_o",
+    authDomain: "bang-phong-than-54546.firebaseapp.com",
+    projectId: "bang-phong-than-54546",
+    storageBucket: "bang-phong-than-54546.firebasestorage.app",
+    messagingSenderId: "945865154910",
+    appId: "1:945865154910:web:c29ac9d3481fafc5c36fcf"
+  };
+
+  // Initialize Firebase
+  const app = initializeApp(firebaseConfig);
+</script>
+    };
+
+    /**
+     * CỔNG MẬT KHẨU NHÓM KÍN (TÙY CHỌN):
+     * - Để rỗng "" nếu muốn mọi người có link vào thẳng web.
+     * - Điền mật khẩu (ví dụ: "nhomban123") để yêu cầu nhập mật khẩu chung trước khi xem.
+     */
+    const GROUP_PASSCODE = "";
+
+    const TAG_DEFINITIONS = [
+      {
+        id: "tui là lốp",
+        label: "tui là lốp",
+        emoji: "🛞",
+        badgeClass: "bg-amber-100 text-amber-800 border-amber-200",
+        pillActiveClass: "bg-amber-500 text-white border-amber-500",
+        statClass: "bg-amber-50 border-amber-200/80 text-amber-900",
+      },
+      {
+        id: "lốp của tui",
+        label: "lốp của tui",
+        emoji: "😎",
+        badgeClass: "bg-purple-100 text-purple-800 border-purple-200",
+        pillActiveClass: "bg-purple-600 text-white border-purple-600",
+        statClass: "bg-purple-50 border-purple-200/80 text-purple-900",
+      },
+      {
+        id: "béo mờ",
+        label: "béo mờ",
+        emoji: "🌫️",
+        badgeClass: "bg-sky-100 text-sky-800 border-sky-200",
+        pillActiveClass: "bg-sky-600 text-white border-sky-600",
+        statClass: "bg-sky-50 border-sky-200/80 text-sky-900",
+      },
+      {
+        id: "quen",
+        label: "quen",
+        emoji: "💘",
+        badgeClass: "bg-pink-100 text-pink-700 border-pink-200",
+        pillActiveClass: "bg-pink-500 text-white border-pink-500",
+        statClass: "bg-pink-50 border-pink-200/80 text-pink-900",
+      },
+      {
+        id: "quen r quay lại",
+        label: "quen r quay lại",
+        emoji: "🔄",
+        badgeClass: "bg-emerald-100 text-emerald-800 border-emerald-200",
+        pillActiveClass: "bg-emerald-600 text-white border-emerald-600",
+        statClass: "bg-emerald-50 border-emerald-200/80 text-emerald-900",
+      },
+      {
+        id: "con chó rách",
+        label: "con chó rách",
+        emoji: "🚩",
+        badgeClass: "bg-red-100 text-red-800 border-red-200",
+        pillActiveClass: "bg-red-600 text-white border-red-600",
+        statClass: "bg-red-50 border-red-200/80 text-red-900",
+      },
+    ];
+
+    const AVATAR_EMOJIS = [
+      "😎", "🦊", "🐱", "🐶", "🐼", "🐸", "🦄", "🐣",
+      "🧸", "🌸", "🔥", "⚡", "🍓", "🧋", "🎧", "👻"
+    ];
+
+    const STORAGE_KEYS = {
+      DEMO_DB: "hsnv_demo_db_v1",
+      AUTHOR_NAME: "hsnv_last_author_name",
+      UNLOCKED_PREFIX: "hsnv_passcode_ok_"
+    };
+
+    // =========================================================================
+    // 2. STATE (TRẠNG THÁI ỨNG DỤNG)
+    // =========================================================================
+
+    const state = {
+      isDemoMode: true,
+      db: null,
+      profiles: [],
+      profilesLoaded: false,
+      currentProfileId: null,
+      characters: [],
+      charactersLoaded: false,
+      commentsByChar: {},        // { [charId]: Comment[] }
+      commentsLoadedByChar: {},  // { [charId]: boolean }
+      expandedComments: new Set(),
+      profileSearch: "",
+      charSearch: "",
+      charTagFilter: "ALL",
+      charSort: "newest",
+      unsubProfiles: null,
+      unsubCharacters: null,
+      commentUnsubs: new Map(),  // Map<charId, unsubFn>
+      pendingConfirmAction: null
+    };
+
+    // =========================================================================
+    // 3. UTILITIES (HÀM TIỆN ÍCH & CHỐNG XSS)
+    // =========================================================================
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function toMillis(ts) {
+      if (!ts) return Date.now();
+      if (typeof ts === "number") return ts;
+      if (typeof ts.toMillis === "function") return ts.toMillis();
+      if (ts instanceof Date) return ts.getTime();
+      return Date.now();
+    }
+
+    function formatDateTime(ts) {
+      const d = new Date(toMillis(ts));
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${pad(d.getHours())}:${pad(d.getMinutes())} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+    }
+
+    function getTagMeta(tagId) {
+      return TAG_DEFINITIONS.find((t) => t.id === tagId) || TAG_DEFINITIONS[0];
+    }
+
+    function generateLocalId(prefix = "id") {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    function getSavedAuthorName() {
+      return localStorage.getItem(STORAGE_KEYS.AUTHOR_NAME) || "";
+    }
+
+    function saveAuthorName(name) {
+      if (name && name.trim()) {
+        localStorage.setItem(STORAGE_KEYS.AUTHOR_NAME, name.trim());
+      }
+    }
+
+    function showToast(message, type = "success") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      const styles = {
+        success: "bg-ink text-white border-stone-700",
+        error: "bg-red-600 text-white border-red-700",
+        info: "bg-amber-100 text-amber-950 border-amber-300",
+      };
+      const icons = { success: "✅", error: "❌", info: "💡" };
+
+      toast.className = `pointer-events-auto flex max-w-sm items-center gap-2.5 rounded-2xl border px-4 py-3 text-sm font-semibold shadow-lg animate-toast ${styles[type] || styles.success}`;
+      toast.innerHTML = `<span>${icons[type] || "✅"}</span><span class="break-words">${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.transition = "opacity 0.25s ease, transform 0.25s ease";
+        toast.style.opacity = "0";
+        toast.style.transform = "translateY(8px)";
+        setTimeout(() => toast.remove(), 260);
+      }, 3000);
+    }
+
+    function openModal(modalId) {
+      const el = document.getElementById(modalId);
+      if (!el) return;
+      el.classList.remove("hidden");
+      el.classList.add("flex");
+      document.body.classList.add("overflow-hidden");
+    }
+
+    function closeModal(modalId) {
+      const el = document.getElementById(modalId);
+      if (!el) return;
+      el.classList.add("hidden");
+      el.classList.remove("flex");
+      const anyOpen = ["profile-modal", "char-modal", "edit-comment-modal", "confirm-modal"]
+        .some((id) => !document.getElementById(id).classList.contains("hidden"));
+      if (!anyOpen) {
+        document.body.classList.remove("overflow-hidden");
+      }
+    }
+
+    function openConfirmModal({ title, message, confirmLabel = "Xóa luôn", onConfirm }) {
+      document.getElementById("confirm-modal-title").textContent = title;
+      document.getElementById("confirm-modal-message").textContent = message;
+      const btn = document.getElementById("confirm-action-btn");
+      btn.textContent = confirmLabel;
+      btn.disabled = false;
+      state.pendingConfirmAction = onConfirm;
+      openModal("confirm-modal");
+    }
+
+    // =========================================================================
+    // 4. FIREBASE & DEMO STORAGE FUNCTIONS (XỬ LÝ DỮ LIỆU)
+    // =========================================================================
+
+    function isFirebaseConfigured() {
+      return (
+        FIREBASE_CONFIG &&
+        typeof FIREBASE_CONFIG.apiKey === "string" &&
+        FIREBASE_CONFIG.apiKey.trim() !== "" &&
+        !FIREBASE_CONFIG.apiKey.startsWith("YOUR_") &&
+        typeof FIREBASE_CONFIG.projectId === "string" &&
+        FIREBASE_CONFIG.projectId.trim() !== "" &&
+        !FIREBASE_CONFIG.projectId.startsWith("YOUR_")
+      );
+    }
+
+    function loadDemoDb() {
+      const raw = localStorage.getItem(STORAGE_KEYS.DEMO_DB);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.profiles)) return parsed;
+        } catch (_) {}
+      }
+      // Dữ liệu mẫu lần đầu để xem thử giao diện trong Demo Mode
+      const now = Date.now();
+      const sampleProfileId = "demo_profile_1";
+      const sampleChar1 = "demo_char_1";
+      const sampleChar2 = "demo_char_2";
+      const initial = {
+        profiles: [
+          {
+            id: sampleProfileId,
+            name: "Hồ Sơ Mẫu (Dùng Thử)",
+            avatarEmoji: "🧋",
+            bio: "Đây là profile mẫu trong Chế độ Demo. Bạn có thể thêm, sửa, xóa thoải mái!",
+            characterCount: 2,
+            createdAt: now - 3600000,
+            updatedAt: now - 3600000,
+          },
+        ],
+        characters: {
+          [sampleProfileId]: [
+            {
+              id: sampleChar1,
+              name: "Anh A CLB Bóng Rổ",
+              timeframe: "Học kỳ 1 năm nhất - Hè 2026",
+              tag: "béo mờ",
+              note: "Nhắn tin chúc ngủ ngon mỗi tối suốt 4 tháng.\nTới lúc hỏi mối quan hệ tụi mình là gì thì bảo 'anh muốn tập trung học'.",
+              commentCount: 1,
+              createdAt: now - 1800000,
+              updatedAt: now - 1800000,
+            },
+            {
+              id: sampleChar2,
+              name: "Người Cũ Hồi Cấp 3",
+              timeframe: "Lớp 11 tới giữa lớp 12",
+              tag: "quen r quay lại",
+              note: "Chia tay 2 lần vì giận dỗi trẻ con, xong vẫn quay lại đi ăn bánh tráng trộn chung.",
+              commentCount: 0,
+              createdAt: now - 3000000,
+              updatedAt: now - 3000000,
+            },
+          ],
+        },
+        comments: {
+          [sampleChar1]: [
+            {
+              id: "demo_cmt_1",
+              authorName: "Đứa bạn thân",
+              content: "Câu văn mẫu kinh điển luôn á trời 😂",
+              createdAt: now - 900000,
+              updatedAt: now - 900000,
+            },
+          ],
+          [sampleChar2]: [],
+        },
+      };
+      saveDemoDb(initial);
+      return initial;
+    }
+
+    function saveDemoDb(data) {
+      localStorage.setItem(STORAGE_KEYS.DEMO_DB, JSON.stringify(data));
+    }
+
+    function initDataLayer() {
+      const badge = document.getElementById("connection-badge");
+      const banner = document.getElementById("demo-banner");
+
+      if (isFirebaseConfigured()) {
+        try {
+          const app = initializeApp(FIREBASE_CONFIG);
+          state.db = getFirestore(app);
+          state.isDemoMode = false;
+          banner.classList.add("hidden");
+          badge.innerHTML = `<span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span><span>Live Cloud</span>`;
+          badge.className = "inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700";
+          subscribeProfiles();
+          return;
+        } catch (err) {
+          console.error("Firebase init failed, fallback to Demo Mode:", err);
+          showToast("Cấu hình Firebase có lỗi, đang chạy Chế độ Demo cục bộ.", "error");
+        }
+      }
+
+      // Demo Mode
+      state.isDemoMode = true;
+      banner.classList.remove("hidden");
+      badge.innerHTML = `<span class="h-2 w-2 rounded-full bg-amber-500"></span><span>Chế độ Demo</span>`;
+      badge.className = "inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800";
+      subscribeProfiles();
+    }
+
+    function handleFirestoreError(err, fallbackMsg) {
+      console.error(err);
+      if (err && err.code === "permission-denied") {
+        showToast("Lỗi quyền truy cập Firestore! Kiểm tra lại tab Rules trên Firebase Console.", "error");
+      } else {
+        showToast(fallbackMsg || "Có lỗi xảy ra, vui lòng thử lại.", "error");
+      }
+    }
+
+    // --- Subscriptions ---
+
+    function subscribeProfiles() {
+      state.profilesLoaded = false;
+      renderHome();
+
+      if (state.unsubProfiles) {
+        state.unsubProfiles();
+        state.unsubProfiles = null;
+      }
+
+      if (state.isDemoMode) {
+        const dbData = loadDemoDb();
+        state.profiles = [...dbData.profiles].sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
+        state.profilesLoaded = true;
+        syncAfterProfilesUpdate();
+        return;
+      }
+
+      const q = query(collection(state.db, "profiles"), orderBy("createdAt", "desc"));
+      state.unsubProfiles = onSnapshot(
+        q,
+        (snapshot) => {
+          state.profiles = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+          state.profilesLoaded = true;
+          syncAfterProfilesUpdate();
+        },
+        (err) => {
+          state.profilesLoaded = true;
+          renderHome();
+          handleFirestoreError(err, "Không thể tải danh sách Profile.");
+        }
+      );
+    }
+
+    function syncAfterProfilesUpdate() {
+      renderHome();
+      if (state.currentProfileId) {
+        const exists = state.profiles.find((p) => p.id === state.currentProfileId);
+        if (!exists) {
+          showToast("Profile này vừa bị xóa khỏi hệ thống.", "info");
+          navigateToHome();
+        } else {
+          renderProfileHeader();
+        }
+      }
+    }
+
+    function subscribeCharacters(profileId) {
+      cleanupCharacterSubscriptions();
+      state.charactersLoaded = false;
+      state.characters = [];
+      renderProfileDetailBody();
+
+      if (state.isDemoMode) {
+        const dbData = loadDemoDb();
+        const list = dbData.characters[profileId] || [];
+        state.characters = [...list];
+        state.charactersLoaded = true;
+        renderProfileDetailBody();
+        // Đồng bộ lại các khung bình luận đang mở
+        state.expandedComments.forEach((cid) => subscribeComments(profileId, cid));
+        return;
+      }
+
+      const q = query(
+        collection(state.db, "profiles", profileId, "characters"),
+        orderBy("createdAt", "desc")
+      );
+      state.unsubCharacters = onSnapshot(
+        q,
+        (snapshot) => {
+          state.characters = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+          state.charactersLoaded = true;
+          renderProfileHeader();
+          renderProfileDetailBody();
+          // Re-render bình luận cho các nhân vật đang mở
+          state.expandedComments.forEach((cid) => {
+            if (state.characters.some((c) => c.id === cid)) {
+              renderCommentsSection(cid);
+            } else {
+              unsubscribeCommentsForChar(cid);
+            }
+          });
+        },
+        (err) => {
+          state.charactersLoaded = true;
+          renderProfileDetailBody();
+          handleFirestoreError(err, "Không thể tải danh sách nhân vật.");
+        }
+      );
+    }
+
+    function subscribeComments(profileId, charId) {
+      if (state.isDemoMode) {
+        const dbData = loadDemoDb();
+        state.commentsByChar[charId] = [...(dbData.comments[charId] || [])].sort(
+          (a, b) => toMillis(a.createdAt) - toMillis(b.createdAt)
+        );
+        state.commentsLoadedByChar[charId] = true;
+        renderCommentsSection(charId);
+        return;
+      }
+
+      if (state.commentUnsubs.has(charId)) {
+        renderCommentsSection(charId);
+        return;
+      }
+
+      state.commentsLoadedByChar[charId] = false;
+      renderCommentsSection(charId);
+
+      const q = query(
+        collection(state.db, "profiles", profileId, "characters", charId, "comments"),
+        orderBy("createdAt", "asc")
+      );
+      const unsub = onSnapshot(
+        q,
+        (snapshot) => {
+          state.commentsByChar[charId] = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+          state.commentsLoadedByChar[charId] = true;
+          renderCommentsSection(charId);
+        },
+        (err) => {
+          state.commentsLoadedByChar[charId] = true;
+          renderCommentsSection(charId);
+          handleFirestoreError(err, "Không thể tải bình luận.");
+        }
+      );
+      state.commentUnsubs.set(charId, unsub);
+    }
+
+    function unsubscribeCommentsForChar(charId) {
+      const unsub = state.commentUnsubs.get(charId);
+      if (unsub) {
+        unsub();
+        state.commentUnsubs.delete(charId);
+      }
+      state.expandedComments.delete(charId);
+    }
+
+    function cleanupCharacterSubscriptions() {
+      if (state.unsubCharacters) {
+        state.unsubCharacters();
+        state.unsubCharacters = null;
+      }
+      state.commentUnsubs.forEach((unsub) => unsub());
+      state.commentUnsubs.clear();
+      state.expandedComments.clear();
+      state.commentsByChar = {};
+      state.commentsLoadedByChar = {};
+    }
+
+    // --- CRUD: Profiles ---
+
+    async function saveProfile({ id, name, avatarEmoji, bio }) {
+      const now = Date.now();
+      const cleanName = name.trim();
+      const cleanBio = bio.trim();
+
+      if (state.isDemoMode) {
+        const dbData = loadDemoDb();
+        if (id) {
+          const target = dbData.profiles.find((p) => p.id === id);
+          if (target) {
+            target.name = cleanName;
+            target.avatarEmoji = avatarEmoji;
+            target.bio = cleanBio;
+            target.updatedAt = now;
+          }
+        } else {
+          const newId = generateLocalId("prof");
+          dbData.profiles.unshift({
+            id: newId,
+            name: cleanName,
+            avatarEmoji,
+            bio: cleanBio,
+            characterCount: 0,
+            createdAt: now,
+            updatedAt: now,
+          });
+          dbData.characters[newId] = [];
+        }
+        saveDemoDb(dbData);
+        subscribeProfiles();
+        return;
+      }
+
+      if (id) {
+        await updateDoc(doc(state.db, "profiles", id), {
+          name: cleanName,
+          avatarEmoji,
+          bio: cleanBio,
+          updatedAt: now,
+        });
+      } else {
+        await addDoc(collection(state.db, "profiles"), {
+          name: cleanName,
+          avatarEmoji,
+          bio: cleanBio,
+          characterCount: 0,
+          createdAt: now,
+          updatedAt: now,
+        });
+      }
+    }
+
+    async function commitDeleteRefsInBatches(docRefs) {
+      const CHUNK_SIZE = 450;
+      for (let i = 0; i < docRefs.length; i += CHUNK_SIZE) {
+        const batch = writeBatch(state.db);
+        docRefs.slice(i, i + CHUNK_SIZE).forEach((ref) => batch.delete(ref));
+        await batch.commit();
+      }
+    }
+
+    async function deleteProfileCascade(profileId) {
+      if (state.isDemoMode) {
+        const dbData = loadDemoDb();
+        const chars = dbData.characters[profileId] || [];
+        chars.forEach((c) => delete dbData.comments[c.id]);
+        delete dbData.characters[profileId];
+        dbData.profiles = dbData.profiles.filter((p) => p.id !== profileId);
+        saveDemoDb(dbData);
+        if (state.currentProfileId === profileId) {
+          navigateToHome();
+        }
+        subscribeProfiles();
+        return;
+      }
+
+      const refsToDelete = [];
+      const charsSnap = await getDocs(collection(state.db, "profiles", profileId, "characters"));
+      for (const charDoc of charsSnap.docs) {
+        const commentsSnap = await getDocs(
+          collection(state.db, "profiles", profileId, "characters", charDoc.id, "comments")
+        );
+        commentsSnap.docs.forEach((cDoc) => refsToDelete.push(cDoc.ref));
+        refsToDelete.push(charDoc.ref);
+      }
+      refsToDelete.push(doc(state.db, "profiles", profileId));
+      await commitDeleteRefsInBatches(refsToDelete);
+
+      if (state.currentProfileId === profileId) {
+        navigateToHome();
+      }
+    }
+
+    // --- CRUD: Characters ---
+
+    async function saveCharacter({ id, name, timeframe, tag, note }) {
+      const profileId = state.currentProfileId;
+      if (!profileId) return;
+      const now = Date.now();
+      const payload = {
+        name: name.trim(),
+        timeframe: timeframe.trim(),
+        tag,
+        note: note.trim(),
+        updatedAt: now,
+      };
+
+      if (state.isDemoMode) {
+        const dbData = loadDemoDb();
+        if (!dbData.characters[profileId]) dbData.characters[profileId] = [];
+        if (id) {
+          const target = dbData.characters[profileId].find((c) => c.id === id);
+          if (target) Object.assign(target, payload);
+        } else {
+          const newId = generateLocalId("char");
+          dbData.characters[profileId].unshift({
+            id: newId,
+            ...payload,
+            commentCount: 0,
+            createdAt: now,
+          });
+          dbData.comments[newId] = [];
+          const prof = dbData.profiles.find((p) => p.id === profileId);
+          if (prof) prof.characterCount = dbData.characters[profileId].length;
+        }
+        saveDemoDb(dbData);
+        subscribeProfiles();
+        subscribeCharacters(profileId);
+        return;
+      }
+
+      if (id) {
+        await updateDoc(doc(state.db, "profiles", profileId, "characters", id), payload);
+      } else {
+        await addDoc(collection(state.db, "profiles", profileId, "characters"), {
+          ...payload,
+          commentCount: 0,
+          createdAt: now,
+        });
+        await updateDoc(doc(state.db, "profiles", profileId), {
+          characterCount: increment(1),
+          updatedAt: now,
+        });
+      }
+    }
+
+    async function deleteCharacterCascade(charId) {
+      const profileId = state.currentProfileId;
+      if (!profileId) return;
+
+      unsubscribeCommentsForChar(charId);
+
+      if (state.isDemoMode) {
+        const dbData = loadDemoDb();
+        dbData.characters[profileId] = (dbData.characters[profileId] || []).filter((c) => c.id !== charId);
+        delete dbData.comments[charId];
+        const prof = dbData.profiles.find((p) => p.id === profileId);
+        if (prof) prof.characterCount = dbData.characters[profileId].length;
+        saveDemoDb(dbData);
+        subscribeProfiles();
+        subscribeCharacters(profileId);
+        return;
+      }
+
+      const refsToDelete = [];
+      const commentsSnap = await getDocs(
+        collection(state.db, "profiles", profileId, "characters", charId, "comments")
+      );
+      commentsSnap.docs.forEach((cDoc) => refsToDelete.push(cDoc.ref));
+      refsToDelete.push(doc(state.db, "profiles", profileId, "characters", charId));
+      await commitDeleteRefsInBatches(refsToDelete);
+
+      await updateDoc(doc(state.db, "profiles", profileId), {
+        characterCount: increment(-1),
+        updatedAt: Date.now(),
+      });
+    }
+
+    // --- CRUD: Comments ---
+
+    async function addComment(charId, authorName, content) {
+      const profileId = state.currentProfileId;
+      if (!profileId) return;
+      const now = Date.now();
+      const cleanAuthor = authorName.trim();
+      const cleanContent = content.trim();
+      saveAuthorName(cleanAuthor);
+
+      if (state.isDemoMode) {
+        const dbData = loadDemoDb();
+        if (!dbData.comments[charId]) dbData.comments[charId] = [];
+        dbData.comments[charId].push({
+          id: generateLocalId("cmt"),
+          authorName: cleanAuthor,
+          content: cleanContent,
+          createdAt: now,
+          updatedAt: now,
+        });
+        const charObj = (dbData.characters[profileId] || []).find((c) => c.id === charId);
+        if (charObj) charObj.commentCount = dbData.comments[charId].length;
+        saveDemoDb(dbData);
+        state.characters = [...(dbData.characters[profileId] || [])];
+        subscribeComments(profileId, charId);
+        updateCommentCountBadge(charId, dbData.comments[charId].length);
+        return;
+      }
+
+      await addDoc(collection(state.db, "profiles", profileId, "characters", charId, "comments"), {
+        authorName: cleanAuthor,
+        content: cleanContent,
+        createdAt: now,
+        updatedAt: now,
+      });
+      await updateDoc(doc(state.db, "profiles", profileId, "characters", charId), {
+        commentCount: increment(1),
+      });
+    }
+
+    async function updateComment(charId, commentId, newContent) {
+      const profileId = state.currentProfileId;
+      if (!profileId) return;
+      const now = Date.now();
+      const cleanContent = newContent.trim();
+
+      if (state.isDemoMode) {
+        const dbData = loadDemoDb();
+        const target = (dbData.comments[charId] || []).find((c) => c.id === commentId);
+        if (target) {
+          target.content = cleanContent;
+          target.updatedAt = now;
+        }
+        saveDemoDb(dbData);
+        subscribeComments(profileId, charId);
+        return;
+      }
+
+      await updateDoc(
+        doc(state.db, "profiles", profileId, "characters", charId, "comments", commentId),
+        { content: cleanContent, updatedAt: now }
+      );
+    }
+
+    async function deleteComment(charId, commentId) {
+      const profileId = state.currentProfileId;
+      if (!profileId) return;
+
+      if (state.isDemoMode) {
+        const dbData = loadDemoDb();
+        dbData.comments[charId] = (dbData.comments[charId] || []).filter((c) => c.id !== commentId);
+        const charObj = (dbData.characters[profileId] || []).find((c) => c.id === charId);
+        if (charObj) charObj.commentCount = dbData.comments[charId].length;
+        saveDemoDb(dbData);
+        state.characters = [...(dbData.characters[profileId] || [])];
+        subscribeComments(profileId, charId);
+        updateCommentCountBadge(charId, dbData.comments[charId].length);
+        return;
+      }
+
+      await deleteDoc(
+        doc(state.db, "profiles", profileId, "characters", charId, "comments", commentId)
+      );
+      await updateDoc(doc(state.db, "profiles", profileId, "characters", charId), {
+        commentCount: increment(-1),
+      });
+    }
+
+    // =========================================================================
+    // 5. UI RENDERING (HIỂN THỊ GIAO DIỆN)
+    // =========================================================================
+
+    function renderStaticPickers() {
+      // Emoji picker trong Modal Profile
+      const emojiPicker = document.getElementById("emoji-picker");
+      emojiPicker.innerHTML = AVATAR_EMOJIS.map(
+        (em) => `
+          <button
+            type="button"
+            data-pick-emoji="${em}"
+            class="flex h-10 w-full items-center justify-center rounded-xl border border-transparent text-xl transition hover:bg-white hover:shadow-xs"
+          >
+            ${em}
+          </button>
+        `
+      ).join("");
+
+      // 6 Tag radio cards trong Modal Character
+      const tagOptions = document.getElementById("char-tag-options");
+      tagOptions.innerHTML = TAG_DEFINITIONS.map(
+        (t, idx) => `
+          <label class="cursor-pointer">
+            <input
+              type="radio"
+              name="char-tag"
+              value="${escapeHtml(t.id)}"
+              class="peer sr-only"
+              ${idx === 0 ? "checked" : ""}
+            />
+            <div class="flex items-center gap-2 rounded-2xl border-2 border-stone-200 bg-white px-3 py-2.5 text-xs font-bold text-stone-700 transition peer-checked:border-ink peer-checked:bg-warm peer-checked:shadow-xs sm:text-sm">
+              <span class="text-base">${t.emoji}</span>
+              <span class="truncate">${escapeHtml(t.label)}</span>
+            </div>
+          </label>
+        `
+      ).join("");
+    }
+
+    function selectEmojiInPicker(emoji) {
+      document.getElementById("profile-emoji-input").value = emoji;
+      document.querySelectorAll("[data-pick-emoji]").forEach((btn) => {
+        const active = btn.dataset.pickEmoji === emoji;
+        btn.classList.toggle("bg-white", active);
+        btn.classList.toggle("border-amber-400", active);
+        btn.classList.toggle("ring-2", active);
+        btn.classList.toggle("ring-amber-200", active);
+      });
+    }
+
+    function renderHome() {
+      const loadingEl = document.getElementById("home-loading");
+      const gridEl = document.getElementById("profiles-grid");
+      const emptyEl = document.getElementById("home-empty");
+
+      if (!state.profilesLoaded) {
+        loadingEl.classList.remove("hidden");
+        gridEl.innerHTML = "";
+        emptyEl.classList.add("hidden");
+        return;
+      }
+
+      loadingEl.classList.add("hidden");
+      const keyword = state.profileSearch.trim().toLowerCase();
+      const filtered = state.profiles.filter((p) => {
+        if (!keyword) return true;
+        return (
+          (p.name || "").toLowerCase().includes(keyword) ||
+          (p.bio || "").toLowerCase().includes(keyword)
+        );
+      });
+
+      if (filtered.length === 0) {
+        gridEl.innerHTML = "";
+        emptyEl.classList.remove("hidden");
+        document.getElementById("home-empty-title").textContent = keyword
+          ? "Không tìm thấy Profile nào khớp!"
+          : "Chưa có Profile nào hết trơn!";
+        document.getElementById("home-empty-desc").textContent = keyword
+          ? "Thử gõ từ khóa khác hoặc xóa ô tìm kiếm xem sao."
+          : 'Hãy là người mở bát đầu tiên bằng cách bấm nút "+ Tạo Profile mới" phía trên nha.';
+        return;
+      }
+
+      emptyEl.classList.add("hidden");
+      gridEl.innerHTML = filtered
+        .map((p) => {
+          const count = Math.max(0, Number(p.characterCount) || 0);
+          return `
+            <article class="group flex flex-col justify-between rounded-3xl border border-stone-200/80 bg-white p-5 transition duration-200 card-shadow card-shadow-hover animate-fade-up">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-warm text-3xl shadow-inner transition group-hover:scale-105">
+                    ${escapeHtml(p.avatarEmoji || "😎")}
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <button
+                      type="button"
+                      data-action="edit-profile"
+                      data-id="${escapeHtml(p.id)}"
+                      title="Sửa Profile"
+                      class="rounded-xl p-2 text-xs text-stone-400 transition hover:bg-stone-100 hover:text-ink"
+                    >✏️</button>
+                    <button
+                      type="button"
+                      data-action="delete-profile"
+                      data-id="${escapeHtml(p.id)}"
+                      title="Xóa Profile"
+                      class="rounded-xl p-2 text-xs text-stone-400 transition hover:bg-red-50 hover:text-red-600"
+                    >🗑️</button>
+                  </div>
+                </div>
+
+                <h3 class="mt-4 break-words text-lg font-extrabold text-ink">${escapeHtml(p.name)}</h3>
+                <p class="mt-1 line-clamp-2 min-h-[2.5rem] whitespace-pre-line break-words text-sm text-stone-500">
+                  ${p.bio ? escapeHtml(p.bio) : '<span class="italic text-stone-400">Chưa viết mô tả...</span>'}
+                </p>
+              </div>
+
+              <div class="mt-5 flex items-center justify-between border-t border-stone-100 pt-4">
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-warm px-3 py-1 text-xs font-bold text-stone-700">
+                  <span>👥</span>
+                  <span>${count} nhân vật</span>
+                </span>
+                <button
+                  type="button"
+                  data-action="open-profile"
+                  data-id="${escapeHtml(p.id)}"
+                  class="inline-flex items-center gap-1 rounded-xl bg-ink px-3.5 py-2 text-xs font-bold text-white transition hover:bg-stone-800 active:scale-[0.97]"
+                >
+                  <span>Xem hồ sơ</span>
+                  <span>→</span>
+                </button>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    function renderProfileHeader() {
+      const profile = state.profiles.find((p) => p.id === state.currentProfileId);
+      if (!profile) return;
+
+      document.getElementById("detail-profile-emoji").textContent = profile.avatarEmoji || "😎";
+      document.getElementById("detail-profile-name").textContent = profile.name || "";
+      const bioEl = document.getElementById("detail-profile-bio");
+      if (profile.bio) {
+        bioEl.textContent = profile.bio;
+        bioEl.classList.remove("italic", "text-stone-400");
+      } else {
+        bioEl.textContent = "Chưa có mô tả cho profile này.";
+        bioEl.classList.add("italic", "text-stone-400");
+      }
+
+      const totalCount = state.charactersLoaded
+        ? state.characters.length
+        : Math.max(0, Number(profile.characterCount) || 0);
+      document.getElementById("detail-char-total").textContent = `${totalCount} nhân vật`;
+
+      // Thống kê nhanh theo từng mác
+      const counts = {};
+      TAG_DEFINITIONS.forEach((t) => (counts[t.id] = 0));
+      state.characters.forEach((c) => {
+        if (counts[c.tag] !== undefined) counts[c.tag]++;
+      });
+
+      const statsEl = document.getElementById("detail-tag-stats");
+      statsEl.innerHTML = TAG_DEFINITIONS.map((t) => {
+        const isActive = state.charTagFilter === t.id;
+        return `
+          <button
+            type="button"
+            data-action="filter-tag"
+            data-tag="${escapeHtml(t.id)}"
+            class="flex items-center justify-between gap-2 rounded-2xl border px-3 py-2 text-left transition hover:scale-[1.01] ${t.statClass} ${isActive ? "ring-2 ring-ink ring-offset-1" : ""}"
+          >
+            <div class="min-w-0">
+              <div class="text-sm leading-none">${t.emoji}</div>
+              <div class="mt-1 truncate text-[11px] font-bold">${escapeHtml(t.label)}</div>
+            </div>
+            <span class="text-lg font-extrabold">${counts[t.id]}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function renderFilterPills() {
+      const container = document.getElementById("char-filter-pills");
+      const allActive = state.charTagFilter === "ALL";
+      const allPill = `
+        <button
+          type="button"
+          data-action="filter-tag"
+          data-tag="ALL"
+          class="rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
+            allActive
+              ? "border-ink bg-ink text-white shadow-xs"
+              : "border-stone-200 bg-stone-50 text-stone-600 hover:bg-stone-100"
+          }"
+        >
+          ✨ Tất cả (${state.characters.length})
+        </button>
+      `;
+
+      const tagPills = TAG_DEFINITIONS.map((t) => {
+        const active = state.charTagFilter === t.id;
+        return `
+          <button
+            type="button"
+            data-action="filter-tag"
+            data-tag="${escapeHtml(t.id)}"
+            class="rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
+              active
+                ? `${t.pillActiveClass} shadow-xs`
+                : "border-stone-200 bg-white text-stone-600 hover:bg-stone-50"
+            }"
+          >
+            ${t.emoji} ${escapeHtml(t.label)}
+          </button>
+        `;
+      }).join("");
+
+      container.innerHTML = allPill + tagPills;
+    }
+
+    function renderProfileDetailBody() {
+      renderProfileHeader();
+      renderFilterPills();
+
+      const loadingEl = document.getElementById("detail-loading");
+      const listEl = document.getElementById("characters-list");
+      const emptyEl = document.getElementById("detail-empty");
+
+      if (!state.charactersLoaded) {
+        loadingEl.classList.remove("hidden");
+        listEl.innerHTML = "";
+        emptyEl.classList.add("hidden");
+        return;
+      }
+
+      loadingEl.classList.add("hidden");
+
+      const keyword = state.charSearch.trim().toLowerCase();
+      let filtered = state.characters.filter((c) => {
+        if (state.charTagFilter !== "ALL" && c.tag !== state.charTagFilter) return false;
+        if (!keyword) return true;
+        return (
+          (c.name || "").toLowerCase().includes(keyword) ||
+          (c.note || "").toLowerCase().includes(keyword) ||
+          (c.timeframe || "").toLowerCase().includes(keyword)
+        );
+      });
+
+      filtered.sort((a, b) => {
+        const diff = toMillis(b.createdAt) - toMillis(a.createdAt);
+        return state.charSort === "newest" ? diff : -diff;
+      });
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = "";
+        emptyEl.classList.remove("hidden");
+        const hasFilter = keyword || state.charTagFilter !== "ALL";
+        document.getElementById("detail-empty-title").textContent = hasFilter
+          ? "Không tìm thấy nhân vật nào khớp bộ lọc!"
+          : "Chưa có nhân vật nào trong hồ sơ này!";
+        document.getElementById("detail-empty-desc").textContent = hasFilter
+          ? "Thử chọn lại mác 'Tất cả' hoặc đổi từ khóa tìm kiếm nha."
+          : 'Bấm "+ Thêm nhân vật" phía trên để kể chuyện về người đầu tiên nhé.';
+        return;
+      }
+
+      emptyEl.classList.add("hidden");
+      const savedAuthor = escapeHtml(getSavedAuthorName());
+
+      listEl.innerHTML = filtered
+        .map((c) => {
+          const tagMeta = getTagMeta(c.tag);
+          const isExpanded = state.expandedComments.has(c.id);
+          const loadedComments = state.commentsByChar[c.id];
+          const commentCount = Array.isArray(loadedComments)
+            ? loadedComments.length
+            : Math.max(0, Number(c.commentCount) || 0);
+
+          return `
+            <article class="rounded-3xl border border-stone-200/80 bg-white p-5 card-shadow animate-fade-up sm:p-6">
+              <!-- Top row: Tag + Timeframe + Actions -->
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-extrabold ${tagMeta.badgeClass}">
+                    <span>${tagMeta.emoji}</span>
+                    <span>${escapeHtml(tagMeta.label)}</span>
+                  </span>
+                  ${
+                    c.timeframe
+                      ? `<span class="inline-flex items-center gap-1 rounded-full bg-stone-100 px-3 py-1 text-xs font-semibold text-stone-600">
+                          <span>🗓️</span>
+                          <span class="break-words">${escapeHtml(c.timeframe)}</span>
+                        </span>`
+                      : ""
+                  }
+                </div>
+
+                <div class="flex items-center gap-1">
+                  <button
+                    type="button"
+                    data-action="edit-char"
+                    data-id="${escapeHtml(c.id)}"
+                    class="rounded-xl px-2.5 py-1.5 text-xs font-semibold text-stone-500 transition hover:bg-stone-100 hover:text-ink"
+                  >
+                    ✏️ Sửa
+                  </button>
+                  <button
+                    type="button"
+                    data-action="delete-char"
+                    data-id="${escapeHtml(c.id)}"
+                    class="rounded-xl px-2.5 py-1.5 text-xs font-semibold text-stone-500 transition hover:bg-red-50 hover:text-red-600"
+                  >
+                    🗑️ Xóa
+                  </button>
+                </div>
+              </div>
+
+              <!-- Character Name -->
+              <h3 class="mt-3 break-words text-lg font-extrabold text-ink sm:text-xl">
+                ${escapeHtml(c.name)}
+              </h3>
+
+              <!-- Story / Note -->
+              <div class="mt-3 rounded-2xl bg-cream/80 p-4 text-sm leading-relaxed text-stone-700">
+                ${
+                  c.note
+                    ? `<p class="whitespace-pre-line break-words">${escapeHtml(c.note)}</p>`
+                    : `<p class="italic text-stone-400">Chủ hồ sơ chưa ghi chú thêm cho nhân vật này.</p>`
+                }
+              </div>
+
+              <!-- Footer: Timestamp & Toggle Comments -->
+              <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-3.5">
+                <span class="text-xs text-stone-400">
+                  Thêm lúc ${formatDateTime(c.createdAt)}
+                </span>
+                <button
+                  type="button"
+                  data-action="toggle-comments"
+                  data-id="${escapeHtml(c.id)}"
+                  class="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-bold transition ${
+                    isExpanded
+                      ? "border-amber-300 bg-amber-50 text-amber-900"
+                      : "border-stone-200 bg-white text-stone-700 hover:bg-stone-50"
+                  }"
+                >
+                  <span>💬</span>
+                  <span>Bình luận (<span data-comment-count="${escapeHtml(c.id)}">${commentCount}</span>)</span>
+                  <span class="text-[10px]">${isExpanded ? "▲" : "▼"}</span>
+                </button>
+              </div>
+
+              <!-- Expandable Comments Area -->
+              <div data-comments-panel="${escapeHtml(c.id)}" class="${isExpanded ? "" : "hidden"} mt-4 space-y-4 border-t border-dashed border-stone-200 pt-4">
+                <div data-comments-list="${escapeHtml(c.id)}" class="space-y-2.5"></div>
+
+                <form data-comment-form="${escapeHtml(c.id)}" class="space-y-2.5 rounded-2xl bg-stone-50 p-3.5">
+                  <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                    <input
+                      type="text"
+                      name="authorName"
+                      maxlength="50"
+                      value="${savedAuthor}"
+                      placeholder="Tên của bạn *"
+                      class="rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-semibold outline-none transition focus:border-amber-400 focus:ring-2 focus:ring-amber-100 sm:col-span-1"
+                      required
+                    />
+                    <input
+                      type="text"
+                      name="content"
+                      maxlength="500"
+                      placeholder="Viết bình luận hóng hớt tại đây... *"
+                      class="rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs outline-none transition focus:border-amber-400 focus:ring-2 focus:ring-amber-100 sm:col-span-2"
+                      required
+                    />
+                  </div>
+                  <div class="flex justify-end">
+                    <button
+                      type="submit"
+                      class="rounded-xl bg-ink px-4 py-2 text-xs font-bold text-white transition hover:bg-stone-800 active:scale-[0.98]"
+                    >
+                      Gửi bình luận
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+
+      // Điền nội dung bình luận cho các thẻ đang mở
+      filtered.forEach((c) => {
+        if (state.expandedComments.has(c.id)) {
+          renderCommentsSection(c.id);
+        }
+      });
+    }
+
+    function updateCommentCountBadge(charId, count) {
+      const badge = document.querySelector(`[data-comment-count="${CSS.escape(charId)}"]`);
+      if (badge) badge.textContent = String(Math.max(0, count));
+    }
+
+    function renderCommentsSection(charId) {
+      const listEl = document.querySelector(`[data-comments-list="${CSS.escape(charId)}"]`);
+      if (!listEl) return;
+
+      if (!state.commentsLoadedByChar[charId]) {
+        listEl.innerHTML = `<p class="py-2 text-center text-xs text-stone-400">Đang tải bình luận...</p>`;
+        return;
+      }
+
+      const comments = state.commentsByChar[charId] || [];
+      updateCommentCountBadge(charId, comments.length);
+
+      if (comments.length === 0) {
+        listEl.innerHTML = `
+          <div class="rounded-2xl bg-stone-50/80 py-4 text-center text-xs text-stone-400">
+            Chưa có ai bình luận hết. Mở bát ngay bên dưới nha! 👀
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = comments
+        .map((cmt) => {
+          const isEdited = toMillis(cmt.updatedAt) > toMillis(cmt.createdAt) + 1000;
+          return `
+            <div class="rounded-2xl border border-stone-100 bg-stone-50/70 px-3.5 py-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-xs font-extrabold text-ink">${escapeHtml(cmt.authorName)}</span>
+                  <span class="text-[11px] text-stone-400">• ${formatDateTime(cmt.createdAt)}</span>
+                  ${isEdited ? `<span class="rounded bg-stone-200/70 px-1.5 py-0.5 text-[10px] font-medium italic text-stone-500">đã chỉnh sửa</span>` : ""}
+                </div>
+                <div class="flex items-center gap-1">
+                  <button
+                    type="button"
+                    data-action="edit-comment"
+                    data-char-id="${escapeHtml(charId)}"
+                    data-comment-id="${escapeHtml(cmt.id)}"
+                    class="rounded-lg px-2 py-1 text-[11px] font-semibold text-stone-500 transition hover:bg-white hover:text-ink"
+                  >
+                    Sửa
+                  </button>
+                  <button
+                    type="button"
+                    data-action="delete-comment"
+                    data-char-id="${escapeHtml(charId)}"
+                    data-comment-id="${escapeHtml(cmt.id)}"
+                    class="rounded-lg px-2 py-1 text-[11px] font-semibold text-stone-500 transition hover:bg-red-50 hover:text-red-600"
+                  >
+                    Xóa
+                  </button>
+                </div>
+              </div>
+              <p class="mt-1 whitespace-pre-line break-words text-sm text-stone-700">${escapeHtml(cmt.content)}</p>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    // =========================================================================
+    // 6. NAVIGATION & MODAL OPENERS
+    // =========================================================================
+
+    function navigateToHome() {
+      cleanupCharacterSubscriptions();
+      state.currentProfileId = null;
+      state.charSearch = "";
+      state.charTagFilter = "ALL";
+      state.charSort = "newest";
+      document.getElementById("char-search-input").value = "";
+      document.getElementById("char-sort-select").value = "newest";
+      document.getElementById("detail-view").classList.add("hidden");
+      document.getElementById("home-view").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      renderHome();
+    }
+
+    function openProfileDetail(profileId) {
+      const profile = state.profiles.find((p) => p.id === profileId);
+      if (!profile) return;
+      state.currentProfileId = profileId;
+      state.charSearch = "";
+      state.charTagFilter = "ALL";
+      state.charSort = "newest";
+      document.getElementById("char-search-input").value = "";
+      document.getElementById("char-sort-select").value = "newest";
+      document.getElementById("home-view").classList.add("hidden");
+      document.getElementById("detail-view").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      renderProfileHeader();
+      subscribeCharacters(profileId);
+    }
+
+    function openProfileModalForCreate() {
+      document.getElementById("profile-modal-title").textContent = "Tạo Profile mới";
+      document.getElementById("profile-id-input").value = "";
+      document.getElementById("profile-name-input").value = "";
+      document.getElementById("profile-bio-input").value = "";
+      selectEmojiInPicker("😎");
+      openModal("profile-modal");
+      setTimeout(() => document.getElementById("profile-name-input").focus(), 50);
+    }
+
+    function openProfileModalForEdit(profileId) {
+      const profile = state.profiles.find((p) => p.id === profileId);
+      if (!profile) return;
+      document.getElementById("profile-modal-title").textContent = "Chỉnh sửa Profile";
+      document.getElementById("profile-id-input").value = profile.id;
+      document.getElementById("profile-name-input").value = profile.name || "";
+      document.getElementById("profile-bio-input").value = profile.bio || "";
+      selectEmojiInPicker(profile.avatarEmoji || "😎");
+      openModal("profile-modal");
+    }
+
+    function openCharModalForCreate() {
+      document.getElementById("char-modal-title").textContent = "Thêm nhân vật mới";
+      document.getElementById("char-id-input").value = "";
+      document.getElementById("char-name-input").value = "";
+      document.getElementById("char-timeframe-input").value = "";
+      document.getElementById("char-note-input").value = "";
+      const firstRadio = document.querySelector('input[name="char-tag"]');
+      if (firstRadio) firstRadio.checked = true;
+      openModal("char-modal");
+      setTimeout(() => document.getElementById("char-name-input").focus(), 50);
+    }
+
+    function openCharModalForEdit(charId) {
+      const c = state.characters.find((item) => item.id === charId);
+      if (!c) return;
+      document.getElementById("char-modal-title").textContent = "Chỉnh sửa nhân vật";
+      document.getElementById("char-id-input").value = c.id;
+      document.getElementById("char-name-input").value = c.name || "";
+      document.getElementById("char-timeframe-input").value = c.timeframe || "";
+      document.getElementById("char-note-input").value = c.note || "";
+      const radio = document.querySelector(`input[name="char-tag"][value="${CSS.escape(c.tag)}"]`);
+      if (radio) radio.checked = true;
+      openModal("char-modal");
+    }
+
+    function openEditCommentModal(charId, commentId) {
+      const cmt = (state.commentsByChar[charId] || []).find((c) => c.id === commentId);
+      if (!cmt) return;
+      document.getElementById("edit-comment-char-id").value = charId;
+      document.getElementById("edit-comment-id").value = commentId;
+      document.getElementById("edit-comment-author").textContent = cmt.authorName || "";
+      document.getElementById("edit-comment-content").value = cmt.content || "";
+      openModal("edit-comment-modal");
+      setTimeout(() => document.getElementById("edit-comment-content").focus(), 50);
+    }
+
+    // =========================================================================
+    // 7. EVENT HANDLERS (BẮT SỰ KIỆN)
+    // =========================================================================
+
+    function setupPasscodeGate() {
+      const code = (GROUP_PASSCODE || "").trim();
+      if (!code) {
+        initDataLayer();
+        return;
+      }
+      const storageKey = STORAGE_KEYS.UNLOCKED_PREFIX + code;
+      if (localStorage.getItem(storageKey) === "true") {
+        initDataLayer();
+        return;
+      }
+
+      const gate = document.getElementById("passcode-gate");
+      gate.classList.remove("hidden");
+      gate.classList.add("flex");
+
+      document.getElementById("passcode-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const input = document.getElementById("passcode-input");
+        const errEl = document.getElementById("passcode-error");
+        if (input.value === code) {
+          localStorage.setItem(storageKey, "true");
+          gate.classList.add("hidden");
+          gate.classList.remove("flex");
+          initDataLayer();
+        } else {
+          errEl.classList.remove("hidden");
+          input.select();
+        }
+      });
+    }
+
+    function bindEvents() {
+      // Navigation buttons
+      document.getElementById("brand-home-btn").addEventListener("click", () => {
+        if (state.currentProfileId) navigateToHome();
+      });
+      document.getElementById("back-to-home-btn").addEventListener("click", navigateToHome);
+
+      // Open create modals
+      document.getElementById("open-create-profile-btn").addEventListener("click", openProfileModalForCreate);
+      document.getElementById("open-create-char-btn").addEventListener("click", openCharModalForCreate);
+
+      // Detail header Edit/Delete profile
+      document.getElementById("detail-edit-profile-btn").addEventListener("click", () => {
+        if (state.currentProfileId) openProfileModalForEdit(state.currentProfileId);
+      });
+      document.getElementById("detail-delete-profile-btn").addEventListener("click", () => {
+        if (!state.currentProfileId) return;
+        const prof = state.profiles.find((p) => p.id === state.currentProfileId);
+        openConfirmModal({
+          title: "Xóa toàn bộ Profile này?",
+          message: `Xóa profile "${prof ? prof.name : ""}" sẽ xóa vĩnh viễn toàn bộ nhân vật và bình luận bên trong. Không thể hoàn tác!`,
+          onConfirm: async () => {
+            await deleteProfileCascade(state.currentProfileId);
+            showToast("Đã xóa Profile thành công!");
+          },
+        });
+      });
+
+      // Search & Sort inputs
+      document.getElementById("profile-search-input").addEventListener("input", (e) => {
+        state.profileSearch = e.target.value;
+        renderHome();
+      });
+      document.getElementById("char-search-input").addEventListener("input", (e) => {
+        state.charSearch = e.target.value;
+        renderProfileDetailBody();
+      });
+      document.getElementById("char-sort-select").addEventListener("change", (e) => {
+        state.charSort = e.target.value;
+        renderProfileDetailBody();
+      });
+
+      // Emoji picker click
+      document.getElementById("emoji-picker").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-pick-emoji]");
+        if (btn) selectEmojiInPicker(btn.dataset.pickEmoji);
+      });
+
+      // Close modal buttons & backdrop click
+      document.addEventListener("click", (e) => {
+        const closeBtn = e.target.closest("[data-close-modal]");
+        if (closeBtn) {
+          closeModal(closeBtn.dataset.closeModal);
+          return;
+        }
+        if (["profile-modal", "char-modal", "edit-comment-modal", "confirm-modal"].includes(e.target.id)) {
+          closeModal(e.target.id);
+        }
+      });
+
+      // Escape key closes modals
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          ["confirm-modal", "edit-comment-modal", "char-modal", "profile-modal"].forEach(closeModal);
+        }
+      });
+
+      // Submit Profile Form
+      document.getElementById("profile-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const id = document.getElementById("profile-id-input").value;
+        const name = document.getElementById("profile-name-input").value.trim();
+        const bio = document.getElementById("profile-bio-input").value;
+        const avatarEmoji = document.getElementById("profile-emoji-input").value || "😎";
+
+        if (!name) {
+          showToast("Vui lòng nhập Tên Profile!", "error");
+          return;
+        }
+
+        const btn = document.getElementById("profile-submit-btn");
+        btn.disabled = true;
+        btn.textContent = "Đang lưu...";
+        try {
+          await saveProfile({ id, name, avatarEmoji, bio });
+          closeModal("profile-modal");
+          showToast(id ? "Đã cập nhật Profile!" : "Đã tạo Profile mới!");
+        } catch (err) {
+          handleFirestoreError(err, "Không thể lưu Profile.");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Lưu Profile";
+        }
+      });
+
+      // Submit Character Form
+      document.getElementById("char-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const id = document.getElementById("char-id-input").value;
+        const name = document.getElementById("char-name-input").value.trim();
+        const timeframe = document.getElementById("char-timeframe-input").value;
+        const note = document.getElementById("char-note-input").value;
+        const selectedTag = document.querySelector('input[name="char-tag"]:checked')?.value;
+
+        if (!name) {
+          showToast("Vui lòng nhập tên hoặc biệt danh nhân vật!", "error");
+          return;
+        }
+        if (!selectedTag) {
+          showToast("Vui lòng chọn một mác phân loại!", "error");
+          return;
+        }
+
+        const btn = document.getElementById("char-submit-btn");
+        btn.disabled = true;
+        btn.textContent = "Đang lưu...";
+        try {
+          await saveCharacter({ id, name, timeframe, tag: selectedTag, note });
+          closeModal("char-modal");
+          showToast(id ? "Đã cập nhật nhân vật!" : "Đã thêm nhân vật mới!");
+        } catch (err) {
+          handleFirestoreError(err, "Không thể lưu nhân vật.");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Lưu nhân vật";
+        }
+      });
+
+      // Submit Edit Comment Form
+      document.getElementById("edit-comment-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const charId = document.getElementById("edit-comment-char-id").value;
+        const commentId = document.getElementById("edit-comment-id").value;
+        const content = document.getElementById("edit-comment-content").value.trim();
+
+        if (!content) {
+          showToast("Nội dung bình luận không được để trống!", "error");
+          return;
+        }
+
+        const btn = document.getElementById("edit-comment-submit-btn");
+        btn.disabled = true;
+        btn.textContent = "Đang lưu...";
+        try {
+          await updateComment(charId, commentId, content);
+          closeModal("edit-comment-modal");
+          showToast("Đã sửa bình luận!");
+        } catch (err) {
+          handleFirestoreError(err, "Không thể sửa bình luận.");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Cập nhật";
+        }
+      });
+
+      // Confirm Delete Action
+      document.getElementById("confirm-action-btn").addEventListener("click", async () => {
+        if (!state.pendingConfirmAction) return;
+        const btn = document.getElementById("confirm-action-btn");
+        btn.disabled = true;
+        btn.textContent = "Đang xóa...";
+        try {
+          await state.pendingConfirmAction();
+          closeModal("confirm-modal");
+        } catch (err) {
+          handleFirestoreError(err, "Xóa thất bại, vui lòng thử lại.");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Xóa luôn";
+          state.pendingConfirmAction = null;
+        }
+      });
+
+      // Event Delegation for Profile Grid
+      document.getElementById("profiles-grid").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-action]");
+        if (!btn) return;
+        const { action, id } = btn.dataset;
+
+        if (action === "open-profile") {
+          openProfileDetail(id);
+        } else if (action === "edit-profile") {
+          openProfileModalForEdit(id);
+        } else if (action === "delete-profile") {
+          const prof = state.profiles.find((p) => p.id === id);
+          openConfirmModal({
+            title: "Xóa toàn bộ Profile này?",
+            message: `Xóa profile "${prof ? prof.name : ""}" sẽ xóa vĩnh viễn toàn bộ nhân vật và bình luận bên trong. Không thể hoàn tác!`,
+            onConfirm: async () => {
+              await deleteProfileCascade(id);
+              showToast("Đã xóa Profile thành công!");
+            },
+          });
+        }
+      });
+
+      // Event Delegation for Tag Filter Pills & Stats
+      const handleTagFilterClick = (e) => {
+        const btn = e.target.closest('[data-action="filter-tag"]');
+        if (!btn) return;
+        const tag = btn.dataset.tag;
+        // Bấm lại vào cùng tag trên thống kê thì quay về Tất cả
+        state.charTagFilter = state.charTagFilter === tag && tag !== "ALL" ? "ALL" : tag;
+        renderProfileDetailBody();
+      };
+      document.getElementById("char-filter-pills").addEventListener("click", handleTagFilterClick);
+      document.getElementById("detail-tag-stats").addEventListener("click", handleTagFilterClick);
+
+      // Event Delegation for Characters & Comments Actions
+      const charListEl = document.getElementById("characters-list");
+
+      charListEl.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-action]");
+        if (!btn) return;
+        const { action, id, charId, commentId } = btn.dataset;
+
+        if (action === "edit-char") {
+          openCharModalForEdit(id);
+        } else if (action === "delete-char") {
+          const c = state.characters.find((item) => item.id === id);
+          openConfirmModal({
+            title: "Xóa nhân vật này?",
+            message: `Nhân vật "${c ? c.name : ""}" cùng toàn bộ bình luận bên dưới sẽ bị xóa vĩnh viễn.`,
+            onConfirm: async () => {
+              await deleteCharacterCascade(id);
+              showToast("Đã xóa nhân vật!");
+            },
+          });
+        } else if (action === "toggle-comments") {
+          const panel = document.querySelector(`[data-comments-panel="${CSS.escape(id)}"]`);
+          if (!panel) return;
+          const willOpen = panel.classList.contains("hidden");
+          if (willOpen) {
+            state.expandedComments.add(id);
+            panel.classList.remove("hidden");
+            btn.classList.add("border-amber-300", "bg-amber-50", "text-amber-900");
+            btn.classList.remove("border-stone-200", "bg-white", "text-stone-700");
+            const arrow = btn.querySelector("span:last-child");
+            if (arrow) arrow.textContent = "▲";
+            subscribeComments(state.currentProfileId, id);
+          } else {
+            unsubscribeCommentsForChar(id);
+            panel.classList.add("hidden");
+            btn.classList.remove("border-amber-300", "bg-amber-50", "text-amber-900");
+            btn.classList.add("border-stone-200", "bg-white", "text-stone-700");
+            const arrow = btn.querySelector("span:last-child");
+            if (arrow) arrow.textContent = "▼";
+          }
+        } else if (action === "edit-comment") {
+          openEditCommentModal(charId, commentId);
+        } else if (action === "delete-comment") {
+          openConfirmModal({
+            title: "Xóa bình luận?",
+            message: "Bạn có chắc muốn xóa bình luận này không?",
+            onConfirm: async () => {
+              await deleteComment(charId, commentId);
+              showToast("Đã xóa bình luận!");
+            },
+          });
+        }
+      });
+
+      // Submit Comment Form (Delegated)
+      charListEl.addEventListener("submit", async (e) => {
+        const form = e.target.closest("[data-comment-form]");
+        if (!form) return;
+        e.preventDefault();
+
+        const charId = form.dataset.commentForm;
+        const authorInput = form.querySelector('input[name="authorName"]');
+        const contentInput = form.querySelector('input[name="content"]');
+        const submitBtn = form.querySelector('button[type="submit"]');
+
+        const authorName = authorInput.value.trim();
+        const content = contentInput.value.trim();
+
+        if (!authorName || !content) {
+          showToast("Vui lòng điền đầy đủ tên và nội dung bình luận!", "error");
+          return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Đang gửi...";
+        try {
+          await addComment(charId, authorName, content);
+          contentInput.value = "";
+          // Điền sẵn tên vừa dùng cho các ô bình luận khác đang mở
+          document.querySelectorAll('form[data-comment-form] input[name="authorName"]').forEach((inp) => {
+            inp.value = authorName;
+          });
+          showToast("Đã gửi bình luận!");
+        } catch (err) {
+          handleFirestoreError(err, "Không thể gửi bình luận.");
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Gửi bình luận";
+        }
+      });
+    }
+
+    // =========================================================================
+    // 8. BOOTSTRAP (KHỞI CHẠY)
+    // =========================================================================
+
+    renderStaticPickers();
+    bindEvents();
+    setupPasscodeGate();
+  </script>
+</body>
+</html>
