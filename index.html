@@ -571,6 +571,22 @@
         statClass: "bg-sky-50 border-sky-200/80 text-sky-900",
       },
       {
+        id: "đang quen",
+        label: "đang quen",
+        emoji: "💘",
+        badgeClass: "bg-rose-100 text-rose-700 border-rose-200",
+        pillActiveClass: "bg-rose-500 text-white border-rose-500",
+        statClass: "bg-rose-50 border-rose-200/80 text-rose-900",
+      },
+      {
+        id: "đã vi sóng và đang quen",
+        label: "đã vi sóng và đang quen",
+        emoji: "♨️",
+        badgeClass: "bg-teal-100 text-teal-800 border-teal-200",
+        pillActiveClass: "bg-teal-600 text-white border-teal-600",
+        statClass: "bg-teal-50 border-teal-200/80 text-teal-900",
+      },
+      {
         id: "ngọt ngào đến mấy cx tan",
         label: "ngọt ngào đến mấy cx tan",
         emoji: "💔",
@@ -1424,7 +1440,7 @@
         `
       ).join("");
 
-      // 7 Tag checkbox cards (chọn nhiều mác) trong Modal Character
+      // Tag checkbox cards (chọn nhiều mác) trong Modal Character
       const tagOptions = document.getElementById("char-tag-options");
       tagOptions.innerHTML = TAG_DEFINITIONS.map(
         (t) => `
