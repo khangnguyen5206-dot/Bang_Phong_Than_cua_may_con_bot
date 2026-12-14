@@ -62,6 +62,17 @@
     .animate-toast {
       animation: toastIn 0.22s ease-out forwards;
     }
+    /* Multi-select Tag Checkbox Styles */
+    .tag-checkbox:checked + .tag-card {
+      border-color: #2B2623;
+      background-color: #F7EFE5;
+      box-shadow: 0 1px 3px rgba(43, 38, 35, 0.08);
+    }
+    .tag-checkbox:checked + .tag-card .tag-check-dot {
+      border-color: #2B2623;
+      background-color: #2B2623;
+      color: #FFFFFF;
+    }
     /* Drag & Drop Styles */
     .sortable-ghost {
       opacity: 0.45;
@@ -241,10 +252,10 @@
           </button>
         </div>
 
-        <!-- Quick Stats per 6 Tags -->
+        <!-- Quick Stats per Tags -->
         <div class="mt-5 border-t border-stone-100 pt-4">
           <p class="mb-2.5 text-xs font-bold uppercase tracking-wider text-stone-400">Thống kê nhanh theo mác</p>
-          <div id="detail-tag-stats" class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6"></div>
+          <div id="detail-tag-stats" class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4"></div>
         </div>
       </div>
 
@@ -308,7 +319,7 @@
 
         <div>
           <label class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-stone-500">Chọn Emoji đại diện</label>
-          <div id="emoji-picker" class="grid grid-cols-8 gap-1.5 rounded-2xl border border-stone-200 bg-stone-50 p-2.5"></div>
+          <div id="emoji-picker" class="grid max-h-48 grid-cols-8 gap-1.5 overflow-y-auto rounded-2xl border border-stone-200 bg-stone-50 p-2.5"></div>
           <input type="hidden" id="profile-emoji-input" value="😎" />
         </div>
 
@@ -391,9 +402,9 @@
 
         <div>
           <label class="mb-2 block text-xs font-bold uppercase tracking-wide text-stone-500">
-            Gắn mác phân loại <span class="text-red-500">*</span>
+            Gắn mác phân loại (có thể chọn nhiều) <span class="text-red-500">*</span>
           </label>
-          <div id="char-tag-options" class="grid grid-cols-2 gap-2"></div>
+          <div id="char-tag-options" class="grid grid-cols-1 gap-2 sm:grid-cols-2"></div>
         </div>
 
         <div>
@@ -528,20 +539,28 @@
 
     const TAG_DEFINITIONS = [
       {
-        id: "tui là lốp",
-        label: "tui là lốp",
+        id: "tôi là lốp",
+        label: "tôi là lốp",
         emoji: "🛞",
         badgeClass: "bg-amber-100 text-amber-800 border-amber-200",
         pillActiveClass: "bg-amber-500 text-white border-amber-500",
         statClass: "bg-amber-50 border-amber-200/80 text-amber-900",
       },
       {
-        id: "lốp của tui",
-        label: "lốp của tui",
+        id: "lốp của tôi",
+        label: "lốp của tôi",
         emoji: "😎",
         badgeClass: "bg-purple-100 text-purple-800 border-purple-200",
         pillActiveClass: "bg-purple-600 text-white border-purple-600",
         statClass: "bg-purple-50 border-purple-200/80 text-purple-900",
+      },
+      {
+        id: "đơn phương khổ lắm",
+        label: "đơn phương khổ lắm",
+        emoji: "🥀",
+        badgeClass: "bg-indigo-100 text-indigo-800 border-indigo-200",
+        pillActiveClass: "bg-indigo-600 text-white border-indigo-600",
+        statClass: "bg-indigo-50 border-indigo-200/80 text-indigo-900",
       },
       {
         id: "béo mờ",
@@ -552,20 +571,12 @@
         statClass: "bg-sky-50 border-sky-200/80 text-sky-900",
       },
       {
-        id: "quen",
-        label: "quen",
-        emoji: "💘",
+        id: "ngọt ngào đến mấy cx tan",
+        label: "ngọt ngào đến mấy cx tan",
+        emoji: "💔",
         badgeClass: "bg-pink-100 text-pink-700 border-pink-200",
         pillActiveClass: "bg-pink-500 text-white border-pink-500",
         statClass: "bg-pink-50 border-pink-200/80 text-pink-900",
-      },
-      {
-        id: "quen r quay lại",
-        label: "quen r quay lại",
-        emoji: "🔄",
-        badgeClass: "bg-emerald-100 text-emerald-800 border-emerald-200",
-        pillActiveClass: "bg-emerald-600 text-white border-emerald-600",
-        statClass: "bg-emerald-50 border-emerald-200/80 text-emerald-900",
       },
       {
         id: "con chó rách",
@@ -575,11 +586,29 @@
         pillActiveClass: "bg-red-600 text-white border-red-600",
         statClass: "bg-red-50 border-red-200/80 text-red-900",
       },
+      {
+        id: "đích đến",
+        label: "đích đến",
+        emoji: "💍",
+        badgeClass: "bg-emerald-100 text-emerald-800 border-emerald-200",
+        pillActiveClass: "bg-emerald-600 text-white border-emerald-600",
+        statClass: "bg-emerald-50 border-emerald-200/80 text-emerald-900",
+      },
     ];
+
+    // Tự động chuyển tên mác cũ tương đương sang tên mới để dữ liệu cũ hiển thị liền mạch
+    const LEGACY_TAG_MAP = {
+      "tui là lốp": "tôi là lốp",
+      "lốp của tui": "lốp của tôi",
+    };
 
     const AVATAR_EMOJIS = [
       "😎", "🦊", "🐱", "🐶", "🐼", "🐸", "🦄", "🐣",
-      "🧸", "🌸", "🔥", "⚡", "🍓", "🧋", "🎧", "👻"
+      "🧸", "🌸", "🔥", "⚡", "🍓", "🧋", "🎧", "👻",
+      "🤡", "😈", "😇", "🥹", "🤠", "🤖", "👽", "💀",
+      "🐰", "🐯", "🦁", "🐵", "🐧", "🦋", "🐙", "🦖",
+      "🍕", "🍜", "🍣", "🍩", "🍪", "🍉", "🍑", "🍵",
+      "👑", "💎", "🎀", "🌈", "🌙", "⭐", "🎮", "⚽"
     ];
 
     const STORAGE_KEYS = {
@@ -643,8 +672,41 @@
       return `${pad(d.getHours())}:${pad(d.getMinutes())} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
     }
 
+    function normalizeTagId(tagId) {
+      if (!tagId) return "";
+      const clean = String(tagId).trim();
+      return LEGACY_TAG_MAP[clean] || clean;
+    }
+
+    function getCharacterTags(c) {
+      if (!c) return [];
+      const rawList = Array.isArray(c.tags) && c.tags.length > 0
+        ? c.tags
+        : (c.tag ? [c.tag] : []);
+      const seen = new Set();
+      const result = [];
+      rawList.forEach((item) => {
+        const norm = normalizeTagId(item);
+        if (norm && !seen.has(norm)) {
+          seen.add(norm);
+          result.push(norm);
+        }
+      });
+      return result;
+    }
+
     function getTagMeta(tagId) {
-      return TAG_DEFINITIONS.find((t) => t.id === tagId) || TAG_DEFINITIONS[0];
+      const norm = normalizeTagId(tagId);
+      const found = TAG_DEFINITIONS.find((t) => t.id === norm);
+      if (found) return found;
+      return {
+        id: norm,
+        label: norm || "Khác",
+        emoji: "🏷️",
+        badgeClass: "bg-stone-100 text-stone-700 border-stone-200",
+        pillActiveClass: "bg-stone-700 text-white border-stone-700",
+        statClass: "bg-stone-50 border-stone-200/80 text-stone-800",
+      };
     }
 
     function generateLocalId(prefix = "id") {
@@ -777,6 +839,7 @@
               name: "Anh A CLB Bóng Rổ",
               timeframe: "Học kỳ 1 năm nhất - Hè 2026",
               tag: "béo mờ",
+              tags: ["béo mờ", "đơn phương khổ lắm"],
               note: "Nhắn tin chúc ngủ ngon mỗi tối suốt 4 tháng.\nTới lúc hỏi mối quan hệ tụi mình là gì thì bảo 'anh muốn tập trung học'.",
               commentCount: 1,
               createdAt: now - 1800000,
@@ -786,8 +849,9 @@
               id: sampleChar2,
               name: "Người Cũ Hồi Cấp 3",
               timeframe: "Lớp 11 tới giữa lớp 12",
-              tag: "quen r quay lại",
-              note: "Chia tay 2 lần vì giận dỗi trẻ con, xong vẫn quay lại đi ăn bánh tráng trộn chung.",
+              tag: "ngọt ngào đến mấy cx tan",
+              tags: ["ngọt ngào đến mấy cx tan"],
+              note: "Chia tay 2 lần vì giận dỗi trẻ con, cuối cùng vẫn mỗi người một ngả.",
               commentCount: 0,
               createdAt: now - 3000000,
               updatedAt: now - 3000000,
@@ -1121,14 +1185,16 @@
       return Math.min(...numericOrders) - 1;
     }
 
-    async function saveCharacter({ id, name, timeframe, tag, note }) {
+    async function saveCharacter({ id, name, timeframe, tags, note }) {
       const profileId = state.currentProfileId;
       if (!profileId) return;
       const now = Date.now();
+      const cleanTags = Array.isArray(tags) ? tags.filter(Boolean) : [];
       const payload = {
         name: name.trim(),
         timeframe: timeframe.trim(),
-        tag,
+        tags: cleanTags,
+        tag: cleanTags[0] || "",
         note: note.trim(),
         updatedAt: now,
       };
@@ -1358,21 +1424,25 @@
         `
       ).join("");
 
-      // 6 Tag radio cards trong Modal Character
+      // 7 Tag checkbox cards (chọn nhiều mác) trong Modal Character
       const tagOptions = document.getElementById("char-tag-options");
       tagOptions.innerHTML = TAG_DEFINITIONS.map(
-        (t, idx) => `
+        (t) => `
           <label class="cursor-pointer">
             <input
-              type="radio"
+              type="checkbox"
               name="char-tag"
               value="${escapeHtml(t.id)}"
-              class="peer sr-only"
-              ${idx === 0 ? "checked" : ""}
+              class="tag-checkbox sr-only"
             />
-            <div class="flex items-center gap-2 rounded-2xl border-2 border-stone-200 bg-white px-3 py-2.5 text-xs font-bold text-stone-700 transition peer-checked:border-ink peer-checked:bg-warm peer-checked:shadow-xs sm:text-sm">
-              <span class="text-base">${t.emoji}</span>
-              <span class="truncate">${escapeHtml(t.label)}</span>
+            <div class="tag-card flex items-center justify-between gap-2 rounded-2xl border-2 border-stone-200 bg-white px-3 py-2.5 text-xs font-bold text-stone-700 transition hover:border-stone-300 sm:text-sm">
+              <div class="flex min-w-0 items-center gap-2">
+                <span class="shrink-0 text-base">${t.emoji}</span>
+                <span class="leading-snug">${escapeHtml(t.label)}</span>
+              </div>
+              <span class="tag-check-dot flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-stone-300 bg-white text-[11px] font-extrabold text-transparent transition">
+                ✓
+              </span>
             </div>
           </label>
         `
@@ -1500,11 +1570,13 @@
         : Math.max(0, Number(profile.characterCount) || 0);
       document.getElementById("detail-char-total").textContent = `${totalCount} nhân vật`;
 
-      // Thống kê nhanh theo từng mác
+      // Thống kê nhanh theo từng mác (hỗ trợ nhiều mác trên 1 nhân vật)
       const counts = {};
       TAG_DEFINITIONS.forEach((t) => (counts[t.id] = 0));
       state.characters.forEach((c) => {
-        if (counts[c.tag] !== undefined) counts[c.tag]++;
+        getCharacterTags(c).forEach((tagId) => {
+          if (counts[tagId] !== undefined) counts[tagId]++;
+        });
       });
 
       const statsEl = document.getElementById("detail-tag-stats");
@@ -1519,9 +1591,9 @@
           >
             <div class="min-w-0">
               <div class="text-sm leading-none">${t.emoji}</div>
-              <div class="mt-1 truncate text-[11px] font-bold">${escapeHtml(t.label)}</div>
+              <div class="mt-1 text-[11px] font-bold leading-tight">${escapeHtml(t.label)}</div>
             </div>
-            <span class="text-lg font-extrabold">${counts[t.id]}</span>
+            <span class="shrink-0 text-lg font-extrabold">${counts[t.id]}</span>
           </button>
         `;
       }).join("");
@@ -1637,7 +1709,8 @@
       }
 
       let filtered = state.characters.filter((c) => {
-        if (state.charTagFilter !== "ALL" && c.tag !== state.charTagFilter) return false;
+        const charTags = getCharacterTags(c);
+        if (state.charTagFilter !== "ALL" && !charTags.includes(state.charTagFilter)) return false;
         if (!keyword) return true;
         return (
           (c.name || "").toLowerCase().includes(keyword) ||
@@ -1666,7 +1739,19 @@
 
       listEl.innerHTML = filtered
         .map((c) => {
-          const tagMeta = getTagMeta(c.tag);
+          const charTags = getCharacterTags(c);
+          const tagBadgesHtml = charTags
+            .map((tagId) => {
+              const tagMeta = getTagMeta(tagId);
+              return `
+                <span class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-extrabold ${tagMeta.badgeClass}">
+                  <span>${tagMeta.emoji}</span>
+                  <span>${escapeHtml(tagMeta.label)}</span>
+                </span>
+              `;
+            })
+            .join("");
+
           const isExpanded = state.expandedComments.has(c.id);
           const loadedComments = state.commentsByChar[c.id];
           const commentCount = Array.isArray(loadedComments)
@@ -1693,14 +1778,11 @@
 
           return `
             <article data-char-id="${escapeHtml(c.id)}" class="rounded-3xl border border-stone-200/80 bg-white p-5 card-shadow animate-fade-up sm:p-6">
-              <!-- Top row: Drag Handle + Tag + Timeframe + Actions -->
+              <!-- Top row: Drag Handle + Tags + Timeframe + Actions -->
               <div class="flex flex-wrap items-start justify-between gap-2">
                 <div class="flex flex-wrap items-center gap-2">
                   ${dragHandleHtml}
-                  <span class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-extrabold ${tagMeta.badgeClass}">
-                    <span>${tagMeta.emoji}</span>
-                    <span>${escapeHtml(tagMeta.label)}</span>
-                  </span>
+                  ${tagBadgesHtml}
                   ${
                     c.timeframe
                       ? `<span class="inline-flex items-center gap-1 rounded-full bg-stone-100 px-3 py-1 text-xs font-semibold text-stone-600">
@@ -2042,8 +2124,9 @@
       document.getElementById("char-name-input").value = "";
       document.getElementById("char-timeframe-input").value = "";
       document.getElementById("char-note-input").value = "";
-      const firstRadio = document.querySelector('input[name="char-tag"]');
-      if (firstRadio) firstRadio.checked = true;
+      document.querySelectorAll('input[name="char-tag"]').forEach((cb) => {
+        cb.checked = false;
+      });
       openModal("char-modal");
       setTimeout(() => document.getElementById("char-name-input").focus(), 50);
     }
@@ -2056,8 +2139,10 @@
       document.getElementById("char-name-input").value = c.name || "";
       document.getElementById("char-timeframe-input").value = c.timeframe || "";
       document.getElementById("char-note-input").value = c.note || "";
-      const radio = document.querySelector(`input[name="char-tag"][value="${CSS.escape(c.tag)}"]`);
-      if (radio) radio.checked = true;
+      const existingTags = new Set(getCharacterTags(c));
+      document.querySelectorAll('input[name="char-tag"]').forEach((cb) => {
+        cb.checked = existingTags.has(cb.value);
+      });
       openModal("char-modal");
     }
 
@@ -2229,21 +2314,23 @@
         }
       });
 
-      // Submit Character Form
+      // Submit Character Form (hỗ trợ chọn nhiều tag)
       document.getElementById("char-form").addEventListener("submit", async (e) => {
         e.preventDefault();
         const id = document.getElementById("char-id-input").value;
         const name = document.getElementById("char-name-input").value.trim();
         const timeframe = document.getElementById("char-timeframe-input").value;
         const note = document.getElementById("char-note-input").value;
-        const selectedTag = document.querySelector('input[name="char-tag"]:checked')?.value;
+        const selectedTags = Array.from(
+          document.querySelectorAll('input[name="char-tag"]:checked')
+        ).map((cb) => cb.value);
 
         if (!name) {
           showToast("Vui lòng nhập tên hoặc biệt danh nhân vật!", "error");
           return;
         }
-        if (!selectedTag) {
-          showToast("Vui lòng chọn một mác phân loại!", "error");
+        if (selectedTags.length === 0) {
+          showToast("Vui lòng chọn ít nhất một mác phân loại!", "error");
           return;
         }
 
@@ -2251,7 +2338,7 @@
         btn.disabled = true;
         btn.textContent = "Đang lưu...";
         try {
-          await saveCharacter({ id, name, timeframe, tag: selectedTag, note });
+          await saveCharacter({ id, name, timeframe, tags: selectedTags, note });
           closeModal("char-modal");
           showToast(id ? "Đã cập nhật nhân vật!" : "Đã thêm nhân vật mới!");
         } catch (err) {
